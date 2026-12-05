@@ -1,0 +1,22 @@
+apiVersion: v1
+data:
+    credentials.json: ENC[AES256_GCM,data:/HGlI5A/DfQ8z6eLye/rBdzTeW0uzJrFo2iFBk5OtAxMocoHGD9jzEvtQi3e4Juj/9y1EsyxdwaB5ayJokzd2Cueny1eMOeXjopXmgCnH/82FPrfaoe3nyBMhYTgLIOXSmx4/QJNrbAAhSpFyU2hNa3cDP9skGCI12Hn4X/zDTVAhZcpfkFjtvvJtUjITYvgv9HD5ppZVM6s/VvWqHqOouHGuOVT3QRlDKHItU2z6tUmsbBLo1IT5vwRAuJg8aejG4f8PYccQYSqnfNx4i8VSevZQYXIcS0WTC+peXBHAj9xw3mtcDglobBvXHE=,iv:JmYUx6LwSccjHp3k2Wp7OUvt1HbH7eKMkJ+L/QcKFdY=,tag:v9ao9fyv9Rr/qkeiqzBocA==,type:str]
+kind: Secret
+metadata:
+    name: tunnel-credentials
+    namespace: stats
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBKK3ZGS053K0dXdkF0VG1n
+            d0djU1BQelhUZzlGSzVJVVNIZUhVSnhkd0VVCnNSVThTWEsvNjFEdE1HRk9YY2tY
+            dzg1bmxseTZieXVEWjJvOVJnTEJKbWcKLS0tIDkrWlR3RDc0Y2EzWnp2TlptTUtM
+            NVp6SkZhQ2lDMHJoN3VBYUVJdG05NU0KeyU8KTs/51TJ/u3FJoLqqZfaX9+IFK7O
+            ubEe49NnM6i8N449BamXCAv2IslebRdtmE+I19zruxjKwdeIHWzEbg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1cstt3vzkqqzz9rhdlc4f3u04wrtky5hpckf0uzvqdhjrjghm3fjssmyh2u
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-05T23:47:01Z"
+    mac: ENC[AES256_GCM,data:/jejoiNZmaKmm814d8dS6P3i1HVOez+tmULU6BQ3IiJR/FJfOn7hr7fV++Iu0oTvCF2S3ZnMWjZrnl+l/nvkLW/z0VMDVq5djERnQD5izNiy50ZTBoBuYEiiK8cUQlJzxuGfb+OW15PbjEMG+6O/3w4iXcD8yFlxBpc+UJFMvh8=,iv:Vv3BErQubzzFsmZkhiN88J3IN0VAjxEc/wQiU8Np9cQ=,tag:qlCDSlaQZ/22lM8iy+jhIQ==,type:str]
+    version: 3.13.3

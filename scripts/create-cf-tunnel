@@ -1,0 +1,138 @@
+#!/bin/bash
+
+set -euo pipefail
+
+# Configuration
+TUNNELS_DIR="./tunnels"
+DEPLOYMENT_FILE="deployment.yaml"
+
+# Collect input
+read -rp "Application name: " APP_NAME
+read -rp "Kubernetes namespace: " NAMESPACE
+read -rp "Public hostname (e.g. bookmarks.enjunior.ca): " HOSTNAME
+read -rp "Internal service URL (e.g. http://linkding:9090): " SERVICE_URL
+
+if [[ -z "$APP_NAME" || -z "$NAMESPACE" || -z "$HOSTNAME" || -z "$SERVICE_URL" ]]; then
+    echo "Error: Please inform all fields are required."
+    exit 1
+fi
+
+# Authenticate if necessary
+if [[ ! -f "$HOME/.cloudflared/cert.pem" ]]; then
+    echo "Please authenticate with Cloudflare..."
+    cloudflared tunnel login
+fi
+
+# Create tunnel
+echo "Creating tunnel: $APP_NAME"
+cloudflared tunnel create "$APP_NAME"
+
+# Retrieve tunnel ID
+TUNNEL_ID=$(cloudflared tunnel list --output json |
+    jq -r --arg name "$APP_NAME" '.[] | select(.name == $name) | .id')
+
+if [[ -z "$TUNNEL_ID" ]]; then
+    echo "Error: Could not retrieve tunnel ID."
+    exit 1
+fi
+
+echo "Tunnel ID: $TUNNEL_ID"
+
+# Copy credentials
+mkdir -p "$TUNNELS_DIR"
+
+cp "$HOME/.cloudflared/$TUNNEL_ID.json" \
+    "$TUNNELS_DIR/$TUNNEL_ID.json"
+
+# Generate and encrypt Kubernetes secret
+echo "Generating Kubernetes secret..."
+
+kubectl -n "$NAMESPACE" create secret generic tunnel-credentials \
+    --from-file=credentials.json="$TUNNELS_DIR/$TUNNEL_ID.json" \
+    --dry-run=client \
+    -o yaml > cloudflare-tunnel.yaml
+
+mise run encrypt-secret cloudflare-tunnel.yaml
+
+# Generate Deployment and ConfigMap
+cat > "$DEPLOYMENT_FILE" <<EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: $NAMESPACE
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:latest
+          args:
+            - tunnel
+            - --config
+            - /etc/cloudflared/config/config.yaml
+            - run
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            failureThreshold: 1
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cloudflared/config
+              readOnly: true
+            - name: creds
+              mountPath: /etc/cloudflared/creds
+              readOnly: true
+      volumes:
+        - name: creds
+          secret:
+            secretName: tunnel-credentials
+        - name: config
+          configMap:
+            name: cloudflared
+            items:
+              - key: config.yaml
+                path: config.yaml
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudflared
+  namespace: $NAMESPACE
+data:
+  config.yaml: |
+    tunnel: $TUNNEL_ID
+    credentials-file: /etc/cloudflared/creds/credentials.json
+    metrics: 0.0.0.0:2000
+    no-autoupdate: true
+
+    ingress:
+      - hostname: $HOSTNAME
+        service: $SERVICE_URL
+      - service: http_status:404
+EOF
+
+echo "Generated $DEPLOYMENT_FILE"
+
+echo
+echo "Tunnel created successfully!"
+echo
+echo "Tunnel ID: $TUNNEL_ID"
+echo "Credentials: $TUNNELS_DIR/$TUNNEL_ID.json"
+echo "Namespace: $NAMESPACE"
+echo
+echo "Next steps:"
+echo "1. Create a Cloudflare CNAME record:"
+echo "   Target: $TUNNEL_ID.cfargotunnel.com"
+echo "2. Double check that 'Always Use HTTPS' is enabled."
+echo "3. Move the generated files into the right folder."
