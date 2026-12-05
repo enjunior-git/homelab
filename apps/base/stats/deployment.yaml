@@ -7,11 +7,11 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      component: stats
+      app: stats
   template:
     metadata:
       labels:
-        component: stats
+        app: stats
     spec:
       containers:
         - name: stats
@@ -23,7 +23,7 @@ spec:
               value: "/exports"
           ports:
             - containerPort: 3000
-              name: static
+              name: http
 
           volumeMounts:
             - mountPath: /exports
@@ -39,7 +39,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /
-              port: static
+              port: http
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 3
@@ -47,7 +47,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /
-              port: static
+              port: http
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
