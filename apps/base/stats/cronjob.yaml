@@ -26,7 +26,7 @@ spec:
                   kubectl get nodes -o json > "/exports/nodes.json"
                   kubectl get cronjobs --all-namespaces -o json > "/exports/cronjobs.json"
                   kubectl get deploy --all-namespaces -o json > "/exports/deploy.json"
-                  kubectl get helm-releases --all-namespaces -o json > "/exports/helm-releases.json"
+                  kubectl get helmreleases.helm.toolkit.fluxcd.io --all-namespaces -o json > "/exports/helm-releases.json"
                   kubectl get namespaces -o json > "/exports/namespaces.json"
 
                   printf '{\n  "cluster_name": "Homelab Cluster",\n  "lastUpdatedAt": "%s"\n}\n' "$timestamp" > /exports/cluster.json
