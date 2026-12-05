@@ -10,7 +10,7 @@ spec:
     spec:
       template:
         spec:
-          serviceAccountName: k8s-stats-exporter
+          serviceAccountName: stats-exporter
           restartPolicy: OnFailure
           containers:
             - name: exporter
@@ -20,11 +20,11 @@ spec:
                 - -c
                 - |
                   kubectl get nodes -o json > "/exports/nodes.json"
-                  # kubectl get cluster -o json > "/exports/nodes.json"
-                  # kubectl get cronjobs --all-namespaces -o json > "/exports/nodes.json"
-                  # kubectl get deploy --all-namespaces -o json > "/exports/nodes.json"
-                  # kubectl get helm-releases --all-namespaces -o json > "/exports/nodes.json"
-                  # kubectl get namespaces -o json > "/exports/nodes.json"
+                  # kubectl get cluster -o json > "/exports/cluster.json"
+                  # kubectl get cronjobs --all-namespaces -o json > "/exports/cronjobs.json"
+                  # kubectl get deploy --all-namespaces -o json > "/exports/deploy.json"
+                  # kubectl get helm-releases --all-namespaces -o json > "/exports/helm-releases.json"
+                  # kubectl get namespaces -o json > "/exports/namespaces.json"
               volumeMounts:
                 - name: exports
                   mountPath: /exports

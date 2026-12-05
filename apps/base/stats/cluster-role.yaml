@@ -1,0 +1,9 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  namespace: stats
+  name: k8s-stats-reader
+rules:
+- apiGroups: [""]
+  resources: ["pods", "cluster", "cronjobs", "deploy", "helm-releases", "namespaces"]
+  verbs: ["get", "list"]
