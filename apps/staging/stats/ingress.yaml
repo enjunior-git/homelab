@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stats
+  namespace: stats
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - stats.enjunior.ca
+      secretName: stats-tls
+  rules:
+    - host: stats.enjunior.ca
+      http:
+        paths:
+          - backend:
+              service:
+                name: k8s-stats-service
+                port:
+                  number: 3000
+            path: /
+            pathType: Prefix

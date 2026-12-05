@@ -8,4 +8,5 @@ resources:
   - deployment.yaml
   - storage.yaml
   - namespace.yaml
+  - service.yaml
   - service-account.yaml

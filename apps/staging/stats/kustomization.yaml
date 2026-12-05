@@ -3,3 +3,4 @@ kind: Kustomization
 namespace: stats
 resources:
   - ../../base/stats
+  - ingress.yaml
