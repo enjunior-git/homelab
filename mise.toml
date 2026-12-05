@@ -5,11 +5,19 @@ flux2 = "latest"
 "github:cloudnative-pg/cloudnative-pg" = "latest"
 helm = "latest"
 k9s = "latest"
+kubeconform = "latest"
 kubectl = "latest"
+kustomize = "latest"
 sops = "latest"
+yq = "latest"
 
 [env]
 KUBECONFIG = "{{config_root}}/kubeconfig"
+
+[tasks.validate]
+description = "Validates Kubernetes files"
+run = "{{config_root}}/scripts/validate-k8s"
+alias = "v"
 
 [tasks.encrypt-secret]
 description = "Encrypts a secret file using SOPS and age"

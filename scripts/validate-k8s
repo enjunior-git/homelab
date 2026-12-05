@@ -1,0 +1,175 @@
+#!/bin/bash
+
+set -uo pipefail
+
+# Configuration
+KUBERNETES_VERSION="1.36.2"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kubeconform"
+JOBS="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
+
+EXCLUDES=(
+  ".git"
+  ".flux"
+  ".github"
+)
+
+# Colours
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[0;33m'
+RESET='\033[0m'
+
+ERRORS=0
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+error() {
+  printf "${RED}[error]${RESET} %s\n" "$1"
+  ((ERRORS++))
+}
+
+success() {
+  printf "${GREEN}[ok]${RESET} %s\n" "$1"
+}
+
+info() {
+  printf "${YELLOW}[check]${RESET} %s\n" "$1"
+}
+
+# Verify dependencies
+for cmd in yq kustomize kubeconform; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    printf "${RED}[error]${RESET} Missing dependency: %s\n" "$cmd"
+    exit 1
+  fi
+done
+
+mkdir -p "$CACHE_DIR"
+
+# Build find exclusions
+FIND_EXCLUDES=()
+for dir in "${EXCLUDES[@]}"; do
+  FIND_EXCLUDES+=( -name "$dir" -prune -o )
+done
+
+# Find YAML files
+mapfile -d '' YAML_FILES < <(
+  find . \
+    "${FIND_EXCLUDES[@]}" \
+    -type f \( -name '*.yaml' -o -name '*.yml' \) \
+    -print0
+)
+
+# 1. YAML syntax validation (parallel)
+info "Checking YAML syntax (${#YAML_FILES[@]} files)..."
+
+if ((${#YAML_FILES[@]} > 0)); then
+  export TMP_DIR
+
+  printf '%s\0' "${YAML_FILES[@]}" |
+    xargs -0 -r -P "$JOBS" -I '{}' bash -c '
+      file="$1"
+      if ! yq eval "." "$file" >/dev/null; then
+        printf "%s\n" "$file" >> "$TMP_DIR/yaml-errors"
+        exit 1
+      fi
+    ' _ '{}'
+
+  if [[ -f "$TMP_DIR/yaml-errors" ]]; then
+    while IFS= read -r file; do
+      error "Invalid YAML: $file"
+    done < "$TMP_DIR/yaml-errors"
+  else
+    success "YAML syntax valid"
+  fi
+fi
+
+# 2. Discover Kustomize roots
+info "Discovering Kustomize roots..."
+
+mapfile -d '' KUSTOMIZE_FILES < <(
+  find . \
+    "${FIND_EXCLUDES[@]}" \
+    -type f \( \
+      -name 'kustomization.yaml' -o \
+      -name 'kustomization.yml' -o \
+      -name 'Kustomization' \
+    \) \
+    -print0
+)
+
+KUSTOMIZE_ROOTS=()
+
+for file in "${KUSTOMIZE_FILES[@]}"; do
+  KUSTOMIZE_ROOTS+=("$(dirname "$file")")
+done
+
+success "Found ${#KUSTOMIZE_ROOTS[@]} Kustomize roots"
+
+# 3. Build and validate each Kustomize root
+validate_root() {
+  local dir="$1"
+  local rendered="$TMP_DIR/rendered-${BASHPID}.yaml"
+  local log="$TMP_DIR/log-${BASHPID}.txt"
+
+  {
+    printf "\n[check] Building %s\n" "$dir"
+
+    if ! kustomize build "$dir" > "$rendered" 2> "$log"; then
+      printf "${RED}[error]${RESET} Kustomize build failed: %s\n" "$dir"
+      cat "$log"
+      return 1
+    fi
+
+    # Skip Secret resources, including SOPS-encrypted Secrets.
+    if ! yq eval 'select(.kind != "Secret")' "$rendered" |
+      kubeconform \
+        -strict \
+        -summary \
+        -ignore-missing-schemas \
+        -kubernetes-version "$KUBERNETES_VERSION" \
+        -cache "$CACHE_DIR" \
+        -n "$JOBS" \
+        -; then
+      printf "${RED}[error]${RESET} Schema validation failed: %s\n" "$dir"
+      return 1
+    fi
+
+    printf "${GREEN}[ok]${RESET} %s\n" "$dir"
+  } > "$log" 2>&1
+
+  return $?
+}
+
+export -f validate_root
+export KUBERNETES_VERSION CACHE_DIR JOBS TMP_DIR RED GREEN RESET
+
+info "Building and validating ${#KUSTOMIZE_ROOTS[@]} roots (${JOBS} parallel jobs)..."
+
+if ((${#KUSTOMIZE_ROOTS[@]} > 0)); then
+  printf '%s\0' "${KUSTOMIZE_ROOTS[@]}" |
+    xargs -0 -r -P "$JOBS" -I '{}' bash -c \
+      'validate_root "$1"; echo "$?" >> "$TMP_DIR/root-status"' _ '{}'
+
+  for log in "$TMP_DIR"/log-*.txt; do
+    [[ -f "$log" ]] && cat "$log"
+  done
+
+  if [[ -f "$TMP_DIR/root-status" ]]; then
+    while IFS= read -r status; do
+      [[ "$status" == "0" ]] || ((ERRORS++))
+    done < "$TMP_DIR/root-status"
+  fi
+fi
+
+# 4. Summary
+printf "\n"
+printf '%s\n' "------------------------------"
+
+if ((ERRORS > 0)); then
+  printf "${RED}[failed]${RESET} Validation finished with %s error(s)\n" "$ERRORS"
+  exit 1
+fi
+
+printf "${GREEN}[passed]${RESET} All checks passed\n"
+exit 0
