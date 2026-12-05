@@ -3,10 +3,10 @@ kind: ClusterRoleBinding
 metadata:
   name: stats-exporter-role-binding
 subjects:
-- kind: Group
+- kind: ServiceAccount
   name: stats-exporter
   apiGroup: rbac.authorization.k8s.io
 roleRef:
-  kind: ServiceAccount
+  kind: ClusterRole
   name: k8s-stats-reader
   apiGroup: rbac.authorization.k8s.io
