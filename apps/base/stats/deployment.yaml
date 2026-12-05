@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: k8s-stats
+  namespace: stats
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      component: stats
+  template:
+    metadata:
+      labels:
+        component: stats
+    spec:
+      containers:
+        - name: stats
+          image: ghcr.io/enjunior-git/k8s-stats:v1.0.0
+          env:
+            - name: MAIN_WEBSITE_URL
+              value: "https://enjunior.ca"
+            - name: SNAPSHOT_PATH
+              value: "/exports"
+          ports:
+            - containerPort: 3000
+              name: static
+
+          volumeMounts:
+            - mountPath: /exports
+              name: stats-data
+
+          resources:
+            limits:
+              memory: "256Mi"
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: static
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: static
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+      volumes:
+        - name: stats-data
+          persistentVolumeClaim:
+            claimName: k8s-stats-storage
