@@ -25,9 +25,10 @@ spec:
 
                   kubectl get nodes -o json > "/exports/nodes.json"
                   kubectl get cronjobs --all-namespaces -o json > "/exports/cronjobs.json"
-                  kubectl get deploy --all-namespaces -o json > "/exports/deployments.json"
                   kubectl get helmreleases.helm.toolkit.fluxcd.io --all-namespaces -o json > "/exports/helm-releases.json"
                   kubectl get namespaces -o json > "/exports/namespaces.json"
+                  kubectl get deployments,statefulsets,daemonsets,jobs,cronjobs --all-namespaces -o json > "/exports/workloads.json"
+                  kubectl get pods --all-namespaces -o json > "/exports/pods.json"
 
                   printf '{\n  "cluster_name": "Homelab Cluster",\n  "last_updated_at": "%s"\n}\n' "$timestamp" > /exports/cluster.json
               volumeMounts:
