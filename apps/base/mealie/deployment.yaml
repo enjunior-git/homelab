@@ -50,7 +50,7 @@ spec:
             initialDelaySeconds: 50
             periodSeconds: 30
             failureThreshold: 3
-            
+
           readinessProbe:
             httpGet:
               path: /api/app/about
@@ -58,15 +58,13 @@ spec:
             initialDelaySeconds: 50
             periodSeconds: 30
             failureThreshold: 3
-      
-      # abc user
+
       securityContext:
-        runAsUser: 911
+        runAsUser: 911 # abc user
         runAsGroup: 911
         fsGroup: 911
-
-      seccompProfile:
-        type: RuntimeDefault
+        seccompProfile:
+          type: RuntimeDefault
 
       volumes:
         - name: mealie-data
