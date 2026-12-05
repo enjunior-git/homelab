@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: stats
-          image: ghcr.io/enjunior-git/k8s-stats:v1.0.1
+          image: ghcr.io/enjunior-git/k8s-stats:v1.0.2
           env:
             - name: MAIN_WEBSITE_URL
               value: "https://enjunior.ca"
