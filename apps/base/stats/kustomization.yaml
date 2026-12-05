@@ -4,3 +4,4 @@ namespace: stats
 resources:
   - cronjob.yaml
   - storage.yaml
+  - namespace.yaml
