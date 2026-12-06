@@ -13,9 +13,22 @@ spec:
       labels:
         app: stats
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: stats
           image: ghcr.io/enjunior-git/k8s-stats:v1.0.3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           env:
             - name: MAIN_WEBSITE_URL
               value: "https://enjunior.ca"
@@ -28,6 +41,7 @@ spec:
           volumeMounts:
             - mountPath: /exports
               name: stats-data
+              readOnly: true
 
           resources:
             limits:
