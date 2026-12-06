@@ -17,7 +17,7 @@ spec:
 
     spec:
       containers:
-        - image: copyparty/ac:1.20.28
+        - image: copyparty/ac:1.20.29
           name: copyparty
           ports:
             - containerPort: 3923
