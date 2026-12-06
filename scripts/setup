@@ -1,0 +1,165 @@
+#!/bin/bash
+
+set -euo pipefail
+
+TF_USER="terraform-prov@pve"
+ROLE="TerraformProv"
+
+# TODO: Recommend this
+# 1. proxmox running
+# ssh-copy-id root@192.168.15.100 to not have to type the password every time
+
+CONFIG_FILE="./provisioning/.env"
+CONFIG_EXISTS=0
+if [[ -f "$CONFIG_FILE" ]]; then
+    # This file is generated below with shell-escaped values.
+    source "$CONFIG_FILE"
+    CONFIG_EXISTS=1
+fi
+
+if [[ -z "${PM_HOST:-}" && -n "${PM_API_URL:-}" ]]; then
+    PM_HOST="${PM_API_URL#*://}"
+    PM_HOST="${PM_HOST%%:*}"
+fi
+
+# Proxmox set up
+if [[ -z "${PM_HOST:-}" ]]; then
+    read -rp "Proxmox host [192.168.15.100]: " PM_HOST
+    PM_HOST="${PM_HOST:-192.168.15.100}"
+fi
+PM_API_URL="https://${PM_HOST}:8006/api2/json"
+
+if [[ -z "${PM_SSH_USER:-}" ]]; then
+    if (( CONFIG_EXISTS )); then
+        PM_SSH_USER="root"
+    else
+        read -rp "Proxmox SSH user [root]: " PM_SSH_USER
+        PM_SSH_USER="${PM_SSH_USER:-root}"
+    fi
+fi
+
+if [[ -z "${PM_USER:-}" ]]; then
+    read -rp "Proxmox API user [$TF_USER]: " PM_USER
+    PM_USER="${PM_USER:-$TF_USER}"
+fi
+
+if [[ -z "${PM_PASS:-}" ]]; then
+    read -rsp "Proxmox API password: " PM_PASS
+    echo
+fi
+
+if [[ -z "$PM_PASS"  ]]; then
+    echo "[ERROR] Provide a password." >&2
+    exit 1
+fi
+
+echo "[INFO] Connecting to Proxmox: $PM_HOST"
+
+REMOTE_SCRIPT=$(cat <<'REMOTE'
+    set -euo pipefail
+
+    TF_USER="$1"
+    ROLE="$2"
+
+    if ! command -v pveum >/dev/null 2>&1; then
+        echo "[ERROR] pveum is unavailable. Connect to a Proxmox host with an account that can access the Proxmox CLI." >&2
+        exit 1
+    fi
+
+    # Create role if missing
+    if ! pveum role list | grep -Fq -- "$ROLE"; then
+    echo "[INFO] Creating Terraform role..."
+
+    pveum role add "$ROLE" -privs "Datastore.AllocateSpace Datastore.Audit Pool.Allocate Sys.Audit Sys.Console Sys.Modify VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options VM.Migrate VM.Monitor VM.PowerMgmt"
+    else
+    echo "[INFO] Role already exists."
+    fi
+
+    # Create the Terraform user with the API password.
+    if ! pveum user list | grep -Fq -- "$TF_USER"; then
+        echo "[INFO] Creating Terraform user..."
+        pveum user add "$TF_USER" --password "$TF_USER_PASSWORD"
+    else
+        echo "[INFO] User already exists; keeping its current password."
+    fi
+
+    unset TF_USER_PASSWORD
+
+    # Assign permissions
+    pveum aclmod / -user "$TF_USER" -role "$ROLE"
+
+    echo "[OK] Proxmox bootstrap completed."
+REMOTE
+)
+REMOTE_SCRIPT_B64=$(printf '%s' "$REMOTE_SCRIPT" | base64 | tr -d '\n')
+TF_USER_PASSWORD_B64=$(printf '%s' "$PM_PASS" | base64 | tr -d '\n')
+REMOTE_COMMAND="read -r TF_USER_PASSWORD_B64 && TF_USER_PASSWORD=\$(printf '%s' \"\$TF_USER_PASSWORD_B64\" | base64 -d) && export TF_USER_PASSWORD && printf '%s' '$REMOTE_SCRIPT_B64' | base64 -d | bash -s -- '$TF_USER' '$ROLE'"
+printf '%s\n' "$TF_USER_PASSWORD_B64" | ssh -T "${PM_SSH_USER}@${PM_HOST}" "$REMOTE_COMMAND"
+unset REMOTE_SCRIPT REMOTE_SCRIPT_B64 TF_USER_PASSWORD_B64 REMOTE_COMMAND
+
+cd ./provisioning
+
+{
+    printf 'export PM_HOST=%q\n' "$PM_HOST"
+    printf 'export PM_SSH_USER=%q\n' "$PM_SSH_USER"
+    printf 'export PM_API_URL=%q\n' "$PM_API_URL"
+    printf 'export PM_USER=%q\n' "$PM_USER"
+    printf 'export PM_PASS=%q\n' "$PM_PASS"
+} > .env
+
+chmod 600 .env
+
+echo "[OK] Environment configuration generated at provisioning/.env."
+
+echo "[INFO] Initializing Terraform..."
+terraform init
+
+echo "[INFO] Checking Terraform changes..."
+terraform plan -out=tfplan
+
+echo
+echo "[INFO] Terraform plan generated."
+read -rp "Apply this plan now? [y/N]: " APPLY_PLAN
+case "${APPLY_PLAN,,}" in
+    y|yes)
+        echo "[INFO] Applying saved Terraform plan..."
+        terraform apply tfplan
+        ;;
+    *)
+        echo "[INFO] Plan left unapplied at provisioning/tfplan."
+        exit 0
+        ;;
+esac
+
+echo "[INFO] Collecting node IPs..."
+
+CONTROL_PLANE_IP=$(terraform output -json control_plane_ip | jq -r '.[0] // empty')
+WORKER_IPS=$(terraform output -json worker_ips | jq -r 'join(" ")')
+
+echo "[INFO] Control plane: $CONTROL_PLANE_IP"
+echo "[INFO] Workers: $WORKER_IPS"
+
+if [[ -z "$CONTROL_PLANE_IP"  ]]; then
+  echo "[ERROR] Control plane IP is missing from Terraform outputs."
+  exit 1
+fi
+
+# TODO: Apply talos config
+# talosctl gen config $CLUSTER_NAME https://$CONTROL_PLANE_IP:6443 --install-disk /dev/$DISK_NAME
+# talosctl apply-config --insecure --nodes $CONTROL_PLANE_IP --file controlplane.yaml
+
+# for ip in "${WORKER_IP[@]}"; do
+#     echo "Applying config to worker node: $ip"
+#     talosctl apply-config --insecure --nodes "$ip" --file worker.yaml
+# done
+
+# talosctl --talosconfig=./talosconfig config endpoints $CONTROL_PLANE_IP
+
+# # Wait for your control plane node to finish booting, then bootstrap your etcd cluster by running:
+# talosctl bootstrap --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig
+
+# talosctl kubeconfig alternative-kubeconfig --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig
+# export KUBECONFIG=./alternative-kubeconfig
+
+# talosctl --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig health
+# kubectl get nodes
