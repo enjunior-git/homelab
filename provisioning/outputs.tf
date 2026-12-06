@@ -1,4 +1,4 @@
-output "control_plane_ip" {
+output "control_plane_ips" {
   description = "Talos control plane IPs"
   value       = local.control_plane_ips
 }

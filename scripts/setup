@@ -8,13 +8,18 @@ ROLE="TerraformProv"
 # TODO: Recommend this
 # 1. proxmox running
 # ssh-copy-id root@192.168.15.100 to not have to type the password every time
-
+# 2. build an image called metal-amd64.iso with qemu guest agent installed https://factory.talos.dev/
 CONFIG_FILE="./provisioning/.env"
 CONFIG_EXISTS=0
 if [[ -f "$CONFIG_FILE" ]]; then
     # This file is generated below with shell-escaped values.
     source "$CONFIG_FILE"
     CONFIG_EXISTS=1
+fi
+
+export PM_TLS_INSECURE="${PM_TLS_INSECURE:-true}"
+if [[ "${PM_TLS_INSECURE,,}" == "true" ]]; then
+    echo "[WARN] Proxmox TLS certificate verification is disabled."
 fi
 
 if [[ -z "${PM_HOST:-}" && -n "${PM_API_URL:-}" ]]; then
@@ -66,13 +71,14 @@ REMOTE_SCRIPT=$(cat <<'REMOTE'
         exit 1
     fi
 
-    # Create role if missing
-    if ! pveum role list | grep -Fq -- "$ROLE"; then
-    echo "[INFO] Creating Terraform role..."
+    ROLE_PRIVS="Datastore.AllocateSpace Datastore.Audit Pool.Allocate Pool.Audit SDN.Use Sys.Audit Sys.Console Sys.Modify VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options VM.Migrate VM.Monitor VM.PowerMgmt"
 
-    pveum role add "$ROLE" -privs "Datastore.AllocateSpace Datastore.Audit Pool.Allocate Sys.Audit Sys.Console Sys.Modify VM.Allocate VM.Audit VM.Clone VM.Config.CDROM VM.Config.Cloudinit VM.Config.CPU VM.Config.Disk VM.Config.HWType VM.Config.Memory VM.Config.Network VM.Config.Options VM.Migrate VM.Monitor VM.PowerMgmt"
+    if ! pveum role list | grep -Fq -- "$ROLE"; then
+        echo "[INFO] Creating Terraform role..."
+        pveum role add "$ROLE" -privs "$ROLE_PRIVS"
     else
-    echo "[INFO] Role already exists."
+        echo "[INFO] Updating Terraform role permissions..."
+        pveum role modify "$ROLE" -privs "$ROLE_PRIVS"
     fi
 
     # Create the Terraform user with the API password.
@@ -133,33 +139,44 @@ esac
 
 echo "[INFO] Collecting node IPs..."
 
-CONTROL_PLANE_IP=$(terraform output -json control_plane_ip | jq -r '.[0] // empty')
-WORKER_IPS=$(terraform output -json worker_ips | jq -r 'join(" ")')
+CONTROL_PLANE_IPS_JSON=$(terraform output -json control_plane_ips)
+WORKER_IPS_JSON=$(terraform output -json worker_ips)
 
-echo "[INFO] Control plane: $CONTROL_PLANE_IP"
-echo "[INFO] Workers: $WORKER_IPS"
-
-if [[ -z "$CONTROL_PLANE_IP"  ]]; then
-  echo "[ERROR] Control plane IP is missing from Terraform outputs."
-  exit 1
+if ! jq -e 'type == "array" and length > 0 and all(.[]; type == "string" and length > 0)' <<< "$CONTROL_PLANE_IPS_JSON" >/dev/null; then
+    echo "[ERROR] Control plane IPs are missing or invalid in Terraform outputs." >&2
+    exit 1
 fi
 
-# TODO: Apply talos config
-# talosctl gen config $CLUSTER_NAME https://$CONTROL_PLANE_IP:6443 --install-disk /dev/$DISK_NAME
-# talosctl apply-config --insecure --nodes $CONTROL_PLANE_IP --file controlplane.yaml
+if ! jq -e 'type == "array" and all(.[]; type == "string" and length > 0)' <<< "$WORKER_IPS_JSON" >/dev/null; then
+    echo "[ERROR] Worker IPs are invalid in Terraform outputs." >&2
+    exit 1
+fi
 
-# for ip in "${WORKER_IP[@]}"; do
+mapfile -t CONTROL_PLANE_IPS < <(jq -r '.[]' <<< "$CONTROL_PLANE_IPS_JSON")
+mapfile -t WORKER_IPS < <(jq -r '.[]' <<< "$WORKER_IPS_JSON")
+
+echo "[INFO] Control planes: ${CONTROL_PLANE_IPS[*]}"
+echo "[INFO] Workers: ${WORKER_IPS[*]}"
+
+# TODO: Apply Talos config
+# talosctl gen config "$CLUSTER_NAME" "https://${CONTROL_PLANE_IPS[0]}:6443" --install-disk "/dev/${DISK_NAME}"
+# for ip in "${CONTROL_PLANE_IPS[@]}"; do
+#     echo "Applying config to control plane node: $ip"
+#     talosctl apply-config --insecure --nodes "$ip" --file controlplane.yaml
+# done
+
+# for ip in "${WORKER_IPS[@]}"; do
 #     echo "Applying config to worker node: $ip"
 #     talosctl apply-config --insecure --nodes "$ip" --file worker.yaml
 # done
 
-# talosctl --talosconfig=./talosconfig config endpoints $CONTROL_PLANE_IP
+# talosctl --talosconfig=./talosconfig config endpoints "${CONTROL_PLANE_IPS[@]}"
 
 # # Wait for your control plane node to finish booting, then bootstrap your etcd cluster by running:
-# talosctl bootstrap --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig
+# talosctl bootstrap --nodes "${CONTROL_PLANE_IPS[0]}" --talosconfig=./talosconfig
 
-# talosctl kubeconfig alternative-kubeconfig --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig
+# talosctl kubeconfig alternative-kubeconfig --nodes "${CONTROL_PLANE_IPS[0]}" --talosconfig=./talosconfig
 # export KUBECONFIG=./alternative-kubeconfig
 
-# talosctl --nodes $CONTROL_PLANE_IP --talosconfig=./talosconfig health
+# talosctl --nodes "${CONTROL_PLANE_IPS[@]}" --talosconfig=./talosconfig health
 # kubectl get nodes
