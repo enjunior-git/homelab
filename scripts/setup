@@ -4,6 +4,8 @@ set -euo pipefail
 
 TF_USER="terraform-prov@pve"
 ROLE="TerraformProv"
+CLUSTER_NAME="${CLUSTER_NAME:-homelab}"
+DISK_NAME="${DISK_NAME:-sda}"
 
 # TODO: Recommend this
 # 1. proxmox running
@@ -57,6 +59,8 @@ if [[ -z "$PM_PASS"  ]]; then
     echo "[ERROR] Provide a password." >&2
     exit 1
 fi
+
+export PM_HOST PM_SSH_USER PM_API_URL PM_USER PM_PASS
 
 echo "[INFO] Connecting to Proxmox: $PM_HOST"
 
@@ -158,17 +162,82 @@ mapfile -t WORKER_IPS < <(jq -r '.[]' <<< "$WORKER_IPS_JSON")
 echo "[INFO] Control planes: ${CONTROL_PLANE_IPS[*]}"
 echo "[INFO] Workers: ${WORKER_IPS[*]}"
 
-# TODO: Apply Talos config
-# talosctl gen config "$CLUSTER_NAME" "https://${CONTROL_PLANE_IPS[0]}:6443" --install-disk "/dev/${DISK_NAME}"
-# for ip in "${CONTROL_PLANE_IPS[@]}"; do
-#     echo "Applying config to control plane node: $ip"
-#     talosctl apply-config --insecure --nodes "$ip" --file controlplane.yaml
-# done
+cd ./talos
 
-# for ip in "${WORKER_IPS[@]}"; do
-#     echo "Applying config to worker node: $ip"
-#     talosctl apply-config --insecure --nodes "$ip" --file worker.yaml
-# done
+if ! command -v talosctl >/dev/null 2>&1; then
+    echo "[ERROR] talosctl is not installed or not on PATH." >&2
+    exit 1
+fi
+
+TALOS_CONFIG_COUNT=0
+for config in controlplane.yaml worker.yaml talosconfig; do
+    if [[ -e "$config" ]]; then
+        ((TALOS_CONFIG_COUNT += 1))
+    fi
+done
+
+if (( TALOS_CONFIG_COUNT == 0 )); then
+    echo "[INFO] Generating Talos configuration..."
+    talosctl gen config "$CLUSTER_NAME" "https://${CONTROL_PLANE_IPS[0]}:6443" --install-disk "/dev/${DISK_NAME}"
+elif (( TALOS_CONFIG_COUNT != 3 )); then
+    echo "[ERROR] Incomplete Talos configuration in $(pwd); refusing to overwrite files." >&2
+    exit 1
+else
+    echo "[WARN] Existing Talos configs retain their original IP, cluster name, disk, and secrets."
+    echo "[WARN] Regenerate only for a fresh cluster or an intentional credentials/configuration change."
+    if ! read -r -p "Regenerate Talos configuration for ${CONTROL_PLANE_IPS[0]}? [y/N]: " REGENERATE_TALOS; then
+        echo "[ERROR] No response received; Talos configuration was not changed." >&2
+        exit 1
+    fi
+
+    case "${REGENERATE_TALOS,,}" in
+        y|yes)
+            talosctl gen config "$CLUSTER_NAME" "https://${CONTROL_PLANE_IPS[0]}:6443" --install-disk "/dev/${DISK_NAME}" --force
+            ;;
+        *)
+            echo "[INFO] Reusing existing Talos configuration in $(pwd)."
+            ;;
+    esac
+fi
+
+echo "[INFO] Checking Talos API connectivity on control planes..."
+for ip in "${CONTROL_PLANE_IPS[@]}"; do
+    talosctl version --insecure --nodes "$ip" --endpoints "$ip"
+done
+
+for ip in "${WORKER_IPS[@]}"; do
+    echo "[INFO] Checking Talos API connectivity on worker: $ip"
+    talosctl version --insecure --nodes "$ip" --endpoints "$ip"
+done
+
+echo
+echo "Talos configuration to apply:"
+echo "  Cluster: $CLUSTER_NAME"
+echo "  Kubernetes endpoint: https://${CONTROL_PLANE_IPS[0]}:6443"
+echo "  Install disk: /dev/${DISK_NAME}"
+echo "  Control planes: ${CONTROL_PLANE_IPS[*]}"
+echo "  Workers: ${WORKER_IPS[*]:-(none)}"
+if ! read -r -p "Apply this configuration to the listed nodes? [y/N]: " APPLY_TALOS; then
+    echo "[INFO] No confirmation received; Talos configuration was not applied." >&2
+    exit 1
+fi
+
+case "${APPLY_TALOS,,}" in
+    y|yes)
+        for ip in "${CONTROL_PLANE_IPS[@]}"; do
+            echo "Applying config to control plane node: $ip"
+            talosctl apply-config --insecure --nodes "$ip" --file controlplane.yaml
+        done
+
+        for ip in "${WORKER_IPS[@]}"; do
+            echo "Applying config to worker node: $ip"
+            talosctl apply-config --insecure --nodes "$ip" --file worker.yaml
+        done
+        ;;
+    *)
+        echo "[INFO] Talos configuration was not applied."
+        ;;
+esac
 
 # talosctl --talosconfig=./talosconfig config endpoints "${CONTROL_PLANE_IPS[@]}"
 
@@ -179,4 +248,5 @@ echo "[INFO] Workers: ${WORKER_IPS[*]}"
 # export KUBECONFIG=./alternative-kubeconfig
 
 # talosctl --nodes "${CONTROL_PLANE_IPS[@]}" --talosconfig=./talosconfig health
+# cd ..
 # kubectl get nodes

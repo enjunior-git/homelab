@@ -28,6 +28,8 @@ fi
 
 cd "$PROVISIONING_DIR"
 
+export TF_VAR_discover_guest_ips=false
+
 PLAN_FILE="$(mktemp "$PROVISIONING_DIR/.teardown-plan.XXXXXX")"
 trap 'rm -f -- "$PLAN_FILE"' EXIT
 

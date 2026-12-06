@@ -4,6 +4,10 @@ terraform {
       source  = "Telmate/proxmox"
       version = "= 3.0.2-rc10"
     }
+    external = {
+      source  = "hashicorp/external"
+      version = "~> 2.3"
+    }
   }
 }
 
@@ -50,4 +54,16 @@ resource "proxmox_vm_qemu" "talos" {
       }
     }
   }
+}
+
+data "external" "guest_ipv4" {
+  for_each = var.discover_guest_ips ? proxmox_vm_qemu.talos : {}
+
+  program = ["python3", "${path.module}/discover-guest-ip.py"]
+  query = {
+    node = each.value.target_node
+    vmid = split("/", each.value.id)[2]
+  }
+
+  depends_on = [proxmox_vm_qemu.talos]
 }
