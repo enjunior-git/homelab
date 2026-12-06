@@ -7,10 +7,38 @@ ROLE="TerraformProv"
 CLUSTER_NAME="${CLUSTER_NAME:-homelab}"
 DISK_NAME="${DISK_NAME:-sda}"
 
-# TODO: Recommend this
-# 1. proxmox running
-# ssh-copy-id root@192.168.15.100 to not have to type the password every time
-# 2. build an image called metal-amd64.iso with qemu guest agent installed https://factory.talos.dev/
+cat <<'WELCOME'
+      ___           ___           ___           ___                         ___                   
+     /__/\         /  /\         /__/\         /  /\                       /  /\         _____    
+     \  \:\       /  /::\       |  |::\       /  /:/_                     /  /::\       /  /::\   
+      \__\:\     /  /:/\:\      |  |:|:\     /  /:/ /\    ___     ___    /  /:/\:\     /  /:/\:\  
+  ___ /  /::\   /  /:/  \:\   __|__|:|\:\   /  /:/ /:/_  /__/\   /  /\  /  /:/~/::\   /  /:/~/::\ 
+ /__/\  /:/\:\ /__/:/ \__\:\ /__/::::| \:\ /__/:/ /:/ /\ \  \:\ /  /:/ /__/:/ /:/\:\ /__/:/ /:/\:|
+ \  \:\/:/__\/ \  \:\ /  /:/ \  \:\~~\__\/ \  \:\/:/ /:/  \  \:\  /:/  \  \:\/:/__\/ \  \:\/:/~/:/
+  \  \::/       \  \:\  /:/   \  \:\        \  \::/ /:/    \  \:\/:/    \  \::/       \  \::/ /:/ 
+   \  \:\        \  \:\/:/     \  \:\        \  \:\/:/      \  \::/      \  \:\        \  \:\/:/  
+    \  \:\        \  \::/       \  \:\        \  \::/        \__\/        \  \:\        \  \::/   
+     \__\/         \__\/         \__\/         \__\/                       \__\/         \__\/    
+
+                                          By Enio Junior
+                 Special thanks to https://www.youtube.com/watch?v=XmoHG_8TP6M
+
+Requirements:
+  1. A running, network-reachable Proxmox VE host.
+  2. SSH access to Proxmox. To avoid entering your password each time,
+     add your SSH key first (replace the IP if yours is different):
+       ssh-copy-id root@192.168.15.100
+  3. A Talos image named metal-amd64.iso with the QEMU guest agent included.
+     Build it at https://factory.talos.dev/
+WELCOME
+
+if ! read -r -n 1 -s -p "Press any key to continue..."; then
+    echo
+    echo "[ERROR] Input closed; setup cannot continue." >&2
+    exit 1
+fi
+echo
+
 CONFIG_FILE="./provisioning/.env"
 CONFIG_EXISTS=0
 if [[ -f "$CONFIG_FILE" ]]; then

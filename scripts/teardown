@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+# TODO: Allow to select a module (kubernetes, dns, storage, etc)
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROVISIONING_DIR="$SCRIPT_DIR/../provisioning"
 CONFIG_FILE="$PROVISIONING_DIR/.env"
