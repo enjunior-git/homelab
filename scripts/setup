@@ -200,6 +200,15 @@ else
     esac
 fi
 
+echo "[INFO] Ensuring control planes allow workload scheduling..."
+CONTROL_PLANE_SCHEDULING_PATCH=$'apiVersion: v1alpha1\nkind: KubeNodeConfig\ntaints:\n  $patch: delete'
+PATCHED_CONTROLPLANE_CONFIG=$(mktemp "./controlplane.yaml.XXXXXX")
+if ! talosctl machineconfig patch controlplane.yaml --patch "$CONTROL_PLANE_SCHEDULING_PATCH" > "$PATCHED_CONTROLPLANE_CONFIG"; then
+    rm -f -- "$PATCHED_CONTROLPLANE_CONFIG"
+    exit 1
+fi
+mv -- "$PATCHED_CONTROLPLANE_CONFIG" controlplane.yaml
+
 echo "[INFO] Checking Talos API connectivity on control planes..."
 for ip in "${CONTROL_PLANE_IPS[@]}"; do
     talosctl version --insecure --nodes "$ip" --endpoints "$ip"
