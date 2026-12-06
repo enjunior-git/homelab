@@ -17,7 +17,7 @@ spec:
 
     spec:
       containers:
-        - image: freshrss/freshrss:1.30.4-alpine
+        - image: freshrss/freshrss:1.31.0-alpine
           name: rss
           ports:
             - containerPort: 8080
