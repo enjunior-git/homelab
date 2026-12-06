@@ -245,17 +245,53 @@ case "${APPLY_TALOS,,}" in
         ;;
     *)
         echo "[INFO] Talos configuration was not applied."
+        exit 0
         ;;
 esac
 
-# talosctl --talosconfig=./talosconfig config endpoints "${CONTROL_PLANE_IPS[@]}"
+talosctl --talosconfig=./talosconfig config endpoints "${CONTROL_PLANE_IPS[@]}"
 
-# # Wait for your control plane node to finish booting, then bootstrap your etcd cluster by running:
-# talosctl bootstrap --nodes "${CONTROL_PLANE_IPS[0]}" --talosconfig=./talosconfig
+TALOS_READY_TIMEOUT_SECONDS=900
+TALOS_READY_POLL_INTERVAL_SECONDS=5
+TALOS_READY_WAIT_START=$SECONDS
 
-# talosctl kubeconfig alternative-kubeconfig --nodes "${CONTROL_PLANE_IPS[0]}" --talosconfig=./talosconfig
-# export KUBECONFIG=./alternative-kubeconfig
+echo "[INFO] Waiting up to 15 minutes for Talos API access on all nodes..."
+for ip in "${CONTROL_PLANE_IPS[@]}" "${WORKER_IPS[@]}"; do
+    echo "[INFO] Waiting for Talos API on $ip..."
+    while ! talosctl version --nodes "$ip" --endpoints "$ip" --talosconfig=./talosconfig >/dev/null 2>&1; do
+        elapsed=$((SECONDS - TALOS_READY_WAIT_START))
+        if (( elapsed >= TALOS_READY_TIMEOUT_SECONDS )); then
+            echo "[ERROR] Talos API on $ip did not become reachable within 15 minutes." >&2
+            talosctl version --nodes "$ip" --endpoints "$ip" --talosconfig=./talosconfig
+            exit 1
+        fi
+        sleep "$TALOS_READY_POLL_INTERVAL_SECONDS"
+    done
+    echo "[OK] Talos API is reachable on $ip."
+done
 
-# talosctl --nodes "${CONTROL_PLANE_IPS[@]}" --talosconfig=./talosconfig health
-# cd ..
-# kubectl get nodes
+if ! read -r -p "Bootstrap the etcd cluster on ${CONTROL_PLANE_IPS[0]} now? Go get a coffee, then please check that etcd is healthy:[y/N]: " BOOTSTRAP_ETCD; then
+    echo "[INFO] No confirmation received; etcd was not bootstrapped."
+    exit 0
+fi
+
+case "${BOOTSTRAP_ETCD,,}" in
+    y|yes)
+        talosctl bootstrap --nodes "${CONTROL_PLANE_IPS[0]}" --talosconfig=./talosconfig
+        ;;
+    *)
+        echo "[INFO] etcd was not bootstrapped."
+        exit 0
+        ;;
+esac
+
+talosctl --nodes "${CONTROL_PLANE_IPS[@]}" --talosconfig=./talosconfig health
+
+KUBECONFIG_PATH="$(cd ../.. && pwd)/kubeconfig.local"
+talosctl kubeconfig "$KUBECONFIG_PATH" --nodes "${CONTROL_PLANE_IPS[0]}" --talosconfig=./talosconfig
+export KUBECONFIG="$KUBECONFIG_PATH"
+
+echo "[INFO] Generated kubeconfig at kubeconfig.local."
+echo "[INFO] Change it in mise.toml to test it yourself. If everything works, you can rename it to kubeconfig."
+cd ../..
+kubectl get nodes
