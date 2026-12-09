@@ -20,9 +20,6 @@ spec:
           env:
             - name: HERMES_HOME
               value: /opt/data
-          envFrom:
-            - secretRef:
-                name: hermes-secrets
           volumeMounts:
             - name: data
               mountPath: /opt/data
