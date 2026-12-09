@@ -30,10 +30,6 @@ spec:
               mountPath: /opt/data/config.yaml
               subPath: config.yaml
               readOnly: true
-            - name: config
-              mountPath: /opt/data/SOUL.md
-              subPath: SOUL.md
-              readOnly: true
           ports:
             - containerPort: 8642
               name: gateway
