@@ -4,3 +4,4 @@ namespace: hermes
 resources:
   - ../../base/hermes
   - ingress.yaml
+  - secret.yaml
