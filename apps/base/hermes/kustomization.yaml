@@ -10,4 +10,3 @@ configMapGenerator:
   - name: hermes-config
     files:
       - ./config/config.yaml
-      - ./config/SOUL.md
