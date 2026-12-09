@@ -1474,6 +1474,9 @@ gateway:
   trust_recent_files: true
   trust_recent_files_seconds: 600
   api_server:
+    enabled: true
+    host: 0.0.0.0
+    port: 8642
     max_concurrent_runs: 10
     history_tool_output_max_chars: 0
   # Post-interrupt grace for running agents during an unexpected SIGTERM.
