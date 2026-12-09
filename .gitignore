@@ -5,3 +5,4 @@ tunnels/*
 *.agekey
 *.key
 *.crt
+.env
