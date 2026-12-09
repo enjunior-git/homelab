@@ -42,6 +42,7 @@ spec:
             periodSeconds: 5
             timeoutSeconds: 3
             failureThreshold: 60
+            initialDelaySeconds: 105
           readinessProbe:
             httpGet:
               path: /health
