@@ -15,8 +15,8 @@ spec:
     spec:
       containers:
         - name: hermes
-          image: nousresearch/hermes-agent:latest
-          command: ["gateway", "run"]
+          image: nousresearch/hermes-agent:v1.0.0
+          args: ["gateway", "run"]
           env:
             - name: HERMES_HOME
               value: /opt/data
@@ -46,7 +46,3 @@ spec:
         - name: config
           configMap:
             name: hermes-config
-
-# -e HERMES_DASHBOARD_BASIC_AUTH_USERNAME=admin \
-# -e HERMES_DASHBOARD_BASIC_AUTH_PASSWORD="$(openssl rand -hex 16)" \
-# -e HERMES_DASHBOARD_BASIC_AUTH_SECRET="$(openssl rand -base64 32)" \
