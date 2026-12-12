@@ -30,6 +30,8 @@ spec:
           env:
             - name: ND_LOGLEVEL
               value: info
+            - name: ND_ENABLEINSIGHTSCOLLECTOR
+              value: false
           volumeMounts:
             - name: navidrome-music
               mountPath: /music
