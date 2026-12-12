@@ -1,0 +1,2 @@
+cloudflare_zone_id = "replace-with-enjunior-ca-zone-id"
+stats_tunnel_target = "replace-with-tunnel-uuid.cfargotunnel.com"

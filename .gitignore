@@ -1,5 +1,5 @@
 kubeconfig
-kubeconfig.local
+kubeconfig.*
 tunnels/*
 !tunnels/.gitkeep
 *.agekey

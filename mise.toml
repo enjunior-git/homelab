@@ -15,6 +15,19 @@ yq = "latest"
 
 [env]
 KUBECONFIG = "{{config_root}}/kubeconfig"
+_.file = "provisioning/.env"
+
+[tasks.terraform-plan]
+run = "terraform -chdir=provisioning plan"
+
+[tasks.terraform-apply]
+run = "terraform -chdir=provisioning apply"
+
+[tasks.terraform-import]
+run = "terraform -chdir=provisioning import"
+
+[tasks.terraform-destroy]
+run = "terraform -chdir=provisioning destroy"
 
 [tasks.validate]
 description = "Validates Kubernetes files"
