@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: hermes
-          image: nousresearch/hermes-agent:v1.0.0
+          image: nousresearch/hermes-agent:v1.0.3
           args: ["gateway", "run"]
           env:
             - name: HERMES_HOME
