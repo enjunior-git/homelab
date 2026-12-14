@@ -9,7 +9,6 @@ kubeconform = "latest"
 kubectl = "latest"
 kustomize = "latest"
 sops = "latest"
-talosctl = "latest"
 terraform = "latest"
 yq = "latest"
 

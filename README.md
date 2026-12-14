@@ -6,7 +6,7 @@ This is the repository for my homelab that uses Kubernetes.
 
 I've decided to move from [Komodo](https://komo.do/) to k8s in order to learn more about technologies commonly used in DevOps and automation. The goal is to have an environment where I can test and break things. I'm almost done transitioning all my services from Komodo to this new format.
 
-I currently have a cluster running on a single VM with k3s, but I do plan on making a declarative setup with Terraform and Talos in the near future.
+I currently have a cluster running on a single VM with k3s, but I do plan on making a declarative setup with Terraform and Rancher!
 
 This repository is set up with GitOps in mind using Flux. Secrets are handled with SOPS and age.
 
