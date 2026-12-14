@@ -1,0 +1,5 @@
+#cloud-config
+# Written by Terraform for one node of cluster: the Rancher registration command with this node's roles.
+# runcmd runs once, as root, after the network is up; the output lands in /var/log/rancher-register.log.
+runcmd:
+  - [ sh, -c, "${command} ${roles} > /var/log/rancher-register.log 2>&1" ]

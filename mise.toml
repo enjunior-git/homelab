@@ -14,8 +14,8 @@ terraform = "latest"
 yq = "latest"
 
 [env]
-KUBECONFIG = "{{config_root}}/kubeconfig"
-_.file = "provisioning/.env"
+KUBECONFIG = "{{config_root}}/config/kubeconfig/k3s.yaml"
+_.file = ".env"
 
 [tasks.terraform-plan]
 run = "terraform -chdir=provisioning plan"
