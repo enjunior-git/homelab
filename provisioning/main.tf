@@ -21,4 +21,31 @@ module "cloudflare" {
 
   zone_id             = var.cloudflare_zone_id
   stats_tunnel_target = var.stats_tunnel_target
+
+  a_records = {
+    ai = var.kubernetes_cluster_ip
+    bookmarks = var.kubernetes_cluster_ip
+    files = var.kubernetes_cluster_ip
+    food = var.kubernetes_cluster_ip
+    grafana = var.kubernetes_cluster_ip
+    homelab = var.kubernetes_cluster_ip
+    "api.media" = var.kubernetes_cluster_ip
+    media = var.kubernetes_cluster_ip
+    music = var.kubernetes_cluster_ip
+    n8n = var.kubernetes_cluster_ip
+    proxmox = var.kubernetes_cluster_ip
+    rancher = var.rancher_ip
+    rss = var.kubernetes_cluster_ip
+    s3 = var.kubernetes_cluster_ip
+    start = var.kubernetes_cluster_ip
+  }
+  cname_records = {
+    blog = "enjunior.ca"
+    stats = var.stats_tunnel_target
+    www = "enjunior.ca"
+  }
+  workers = {
+    "www.enjunior.ca/*" = "blog"
+    "blog.enjunior.ca/*" = "blog"
+  }
 }
