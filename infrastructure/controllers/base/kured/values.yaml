@@ -1,0 +1,10 @@
+# KUbernetes REboot Daemon.
+# When a node needs a reboot, kured takes a lock, drains the node,
+# reboots it and uncordons it. This is done for each node.
+# This is important to use new kernels when they come out, after the node has been updated.
+
+configuration:
+  period: "30m"
+  timeZone: "America/Toronto"
+  startTime: "02:00"
+  endTime: "05:00"

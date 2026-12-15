@@ -4,7 +4,7 @@ variable "zone_id" {
 }
 
 variable "stats_tunnel_target" {
-  description = "Cloudflare tunnel hostname used by stats.enjunior.ca"
+  description = "Cloudflare tunnel hostname used by homelab.enjunior.ca"
   type        = string
 }
 
