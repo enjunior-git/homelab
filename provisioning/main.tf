@@ -7,7 +7,7 @@ module "rancher" {
 
   cluster_name         = "staging"
   node_user            = "junior"
-  kubernetes_version   = "v1.35.10+rke2r1"
+  kubernetes_version   = "v1.35.10+rke2r1" # update to 1.36.6 when there are two nodes
 
   nodes = {
     # "staging-m01" = { vm_id = 10001, address = "192.168.15.151", roles = ["etcd", "controlplane", "worker"] }
