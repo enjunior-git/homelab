@@ -4,5 +4,6 @@ resources:
   - cert-manager
   - cnpg
   - ../../base/kured
+  - ../../base/longhorn
   - renovate
   #- traefik
