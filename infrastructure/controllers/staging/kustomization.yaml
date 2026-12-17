@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - cert-manager
   - cnpg
-  - ../../base/kured
-  - ../../base/longhorn
+  - ../base/kured
+  - ../base/longhorn
   - renovate
   #- traefik
