@@ -8,7 +8,7 @@ terraform {
 }
 
 resource "cloudflare_record" "a" {
-  for_each = local.a_records
+  for_each = var.a_records
 
   zone_id = var.zone_id
   name    = each.key
@@ -19,7 +19,7 @@ resource "cloudflare_record" "a" {
 }
 
 resource "cloudflare_record" "cname" {
-  for_each = local.cname_records
+  for_each = var.cname_records
   zone_id = var.zone_id
   name    = each.key
   content = each.value
@@ -29,7 +29,7 @@ resource "cloudflare_record" "cname" {
 }
 
 resource "cloudflare_workers_route" "workers" {
-  for_each = local.workers
+  for_each = var.workers
   zone_id     = var.zone_id
   pattern     = each.key
   script_name = each.value

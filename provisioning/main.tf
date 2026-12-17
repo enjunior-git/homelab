@@ -28,7 +28,7 @@ module "cloudflare" {
     files = var.kubernetes_cluster_ip
     food = var.kubernetes_cluster_ip
     grafana = var.kubernetes_cluster_ip
-    homelab = var.kubernetes_cluster_ip
+    longhorn = var.kubernetes_cluster_ip
     "api.media" = var.kubernetes_cluster_ip
     media = var.kubernetes_cluster_ip
     music = var.kubernetes_cluster_ip
@@ -42,6 +42,7 @@ module "cloudflare" {
   cname_records = {
     blog = "enjunior.ca"
     stats = var.stats_tunnel_target
+    homelab = var.stats_tunnel_target
     www = "enjunior.ca"
   }
   workers = {

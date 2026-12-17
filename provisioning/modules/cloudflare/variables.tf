@@ -8,6 +8,18 @@ variable "stats_tunnel_target" {
   type        = string
 }
 
+variable "a_records" {
+  type        = map(string)
+}
+
+variable "cname_records" {
+  type        = map(string)
+}
+
+variable "workers" {
+  type        = map(string)
+}
+
 variable "kubernetes_cluster_ip" {
   default     = "192.168.15.62"
   type        = string
