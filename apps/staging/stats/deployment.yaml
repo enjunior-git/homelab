@@ -61,4 +61,6 @@ data:
     ingress:
       - hostname: homelab.enjunior.ca
         service: http://k8s-stats-service:3000
+      - hostname: stats.enjunior.ca
+        service: http://k8s-stats-service:3000
       - service: http_status:404
