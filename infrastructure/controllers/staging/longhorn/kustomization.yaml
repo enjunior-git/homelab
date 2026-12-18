@@ -4,6 +4,7 @@ resources:
   - ../../base/longhorn
   - backup-settings.yaml
   - recurring-backup.yaml
+  - secret.yaml
 
 configMapGenerator:
   - name: longhorn-values
