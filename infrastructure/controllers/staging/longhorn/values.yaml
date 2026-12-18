@@ -1,0 +1,7 @@
+longhornUI:
+  replicas: 1
+defaultSettings:
+  backupTarget: "s3://homelab-staging-longhorn-backups@auto/"
+  backupTargetCredentialSecret: longhorn-backup-secret
+
+  allowCollectingLonghornUsageMetrics: false

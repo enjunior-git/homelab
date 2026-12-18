@@ -1,3 +1,7 @@
+variable "cloudflare_account_id" {
+  type        = string
+}
+
 variable "zone_id" {
   description = "Cloudflare zone ID"
   type        = string
