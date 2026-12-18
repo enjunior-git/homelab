@@ -13,10 +13,18 @@ spec:
       labels:
         component: media-save
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       initContainers:
         - name: media-save-migrate
           image: ghcr.io/enjunior-git/media-save-server:v1.0.6-2
           command: ["node", "/app/docker-migrate.mjs"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           envFrom:
             - configMapRef:
                 name: media-save-config
@@ -34,6 +42,11 @@ spec:
               name: api
             - containerPort: 1500
               name: static
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
 
           volumeMounts:
             - mountPath: /app/db

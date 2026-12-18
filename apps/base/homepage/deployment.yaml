@@ -13,6 +13,9 @@ spec:
       labels:
         component: homepage
     spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: homepage
           image: ghcr.io/enjunior-git/homepage:v1.0.2
@@ -22,6 +25,11 @@ spec:
           ports:
             - containerPort: 4321
               name: server
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
 
           resources:
             limits:

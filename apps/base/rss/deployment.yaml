@@ -16,6 +16,10 @@ spec:
         app: rss
 
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - image: freshrss/freshrss:1.31.0-alpine
           name: rss
@@ -41,6 +45,9 @@ spec:
 
           securityContext:
             allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
 
       volumes:
         - name: rss-data
