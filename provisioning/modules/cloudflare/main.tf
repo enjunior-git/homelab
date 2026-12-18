@@ -1,7 +1,6 @@
 locals {
   a_records = {
     ai        = var.kubernetes_cluster_ip
-    adguard   = var.kubernetes_cluster_ip
     bookmarks = var.kubernetes_cluster_ip
     files     = var.kubernetes_cluster_ip
     food      = var.kubernetes_cluster_ip
@@ -19,9 +18,9 @@ locals {
   }
   cname_records = {
     blog    = "enjunior.ca"
-    www     = "enjunior.ca"
-    homelab = var.stats_tunnel_target
     stats   = var.stats_tunnel_target
+    homelab = var.stats_tunnel_target
+    www     = "enjunior.ca"
   }
   workers = {
     "www.enjunior.ca/*" = "blog"
