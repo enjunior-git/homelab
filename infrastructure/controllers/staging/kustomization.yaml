@@ -4,6 +4,6 @@ resources:
   - ../base/cert-manager
   - cnpg
   - ../base/kured
-  - ../base/longhorn
+  - ./longhorn
   - ../base/renovate
   #- ../base/traefik
