@@ -1,6 +1,20 @@
+locals {
+  proxmox_node         = "pve"
+  proxmox_node_address = "192.168.15.100"
+  gateway              = "192.168.15.1"
+  cluster_name         = "staging"
+  node_user            = "junior"
+  kubernetes_version   = "v1.35.10+rke2r1" # TODO: update to 1.36.6 when there are two nodes
+  nodes = {
+    # "staging-m01" = { vm_id = 10001, address = "192.168.15.151", roles = ["etcd", "controlplane", "worker"] }
+    # "staging-m02" = { vm_id = 10002, address = "192.168.15.152", roles = ["etcd", "controlplane", "worker"] }
+    # "staging-m03" = { vm_id = 10003, address = "192.168.15.153", roles = ["etcd", "controlplane", "worker"] }
+  }
+}
+
 resource "rancher2_cluster_v2" "this" {
-  name               = var.cluster_name
-  kubernetes_version = var.kubernetes_version
+  name               = local.cluster_name
+  kubernetes_version = local.kubernetes_version
 
   rke_config {
     machine_global_config = yamlencode({ cni = "canal" })
@@ -35,11 +49,11 @@ locals {
 }
 
 resource "proxmox_virtual_environment_file" "register" {
-  for_each = var.nodes
+  for_each = local.nodes
 
   content_type = "snippets"
   datastore_id = var.snippet_datastore_id
-  node_name    = var.proxmox_node
+  node_name    = local.proxmox_node
   file_mode    = "0600"
 
   source_raw {
@@ -52,12 +66,12 @@ resource "proxmox_virtual_environment_file" "register" {
 }
 
 resource "proxmox_virtual_environment_vm" "node" {
-  for_each = var.nodes
+  for_each = local.nodes
 
   name            = each.key
-  description     = "RKE2 node of cluster ${var.cluster_name}, managed by Terraform"
-  tags            = ["terraform", var.cluster_name]
-  node_name       = var.proxmox_node
+  description     = "RKE2 node of cluster ${local.cluster_name}, managed by Terraform"
+  tags            = ["terraform", local.cluster_name]
+  node_name       = local.proxmox_node
   vm_id           = each.value.vm_id
   on_boot         = true
   started         = true
@@ -120,12 +134,12 @@ resource "proxmox_virtual_environment_vm" "node" {
     ip_config {
       ipv4 {
         address = "${each.value.address}/24"
-        gateway = var.gateway
+        gateway = local.gateway
       }
     }
 
     user_account {
-      username = var.node_user
+      username = local.node_user
       keys     = [for k in split("\n", trimspace(file("${path.module}/../../../config/${var.authorized_keys_file}"))) : k if k != ""]
     }
 
@@ -147,6 +161,6 @@ resource "rancher2_cluster_sync" "this" {
 # Write the kubeconfig into this repo so that it can be used
 resource "local_sensitive_file" "kubeconfig" {
   content         = rancher2_cluster_sync.this.kube_config
-  filename        = "${path.module}/../../config/kubeconfig/${var.cluster_name}.yaml"
+  filename        = "${path.module}/../../config/kubeconfig/${local.cluster_name}.yaml"
   file_permission = "0600"
 }

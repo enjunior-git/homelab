@@ -3,8 +3,8 @@ provider "proxmox" {
     agent    = true
     username = "root"
     node {
-      name    = var.proxmox_node
-      address = var.proxmox_node_address
+      name    = local.proxmox_node
+      address = local.proxmox_node_address
     }
   }
 }

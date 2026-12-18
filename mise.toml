@@ -16,17 +16,38 @@ yq = "latest"
 KUBECONFIG = "{{config_root}}/config/kubeconfig/k3s.yaml"
 _.file = ".env"
 
-[tasks.terraform-plan]
-run = "terraform -chdir=provisioning plan"
+# TODO: Remove arguments for terraform when rancher goes online
+[tasks.plan]
+usage = '''
+arg "<module>" {
+  choices "cloudflare" "backups" "rancher"
+}
+'''
+run = "terraform -chdir=provisioning plan -target=module.{{ usage.module }}"
 
-[tasks.terraform-apply]
-run = "terraform -chdir=provisioning apply"
+[tasks.apply]
+usage = '''
+arg "<module>" {
+  choices "cloudflare" "backups" "rancher"
+}
+'''
+run = "terraform -chdir=provisioning apply -target=module.{{ usage.module }}"
 
-[tasks.terraform-import]
-run = "terraform -chdir=provisioning import"
+[tasks.import]
+usage = '''
+arg "<module>" {
+  choices "cloudflare" "backups" "rancher"
+}
+'''
+run = "terraform -chdir=provisioning import module.{{ usage.module }}"
 
-[tasks.terraform-destroy]
-run = "terraform -chdir=provisioning destroy"
+[tasks.destroy]
+usage = '''
+arg "<module>" {
+  choices "cloudflare" "backups" "rancher"
+}
+'''
+run = "terraform -chdir=provisioning destroy -target=module.{{ usage.module }}"
 
 [tasks.validate]
 description = "Validates Kubernetes files"

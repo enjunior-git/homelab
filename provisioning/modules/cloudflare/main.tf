@@ -1,14 +1,35 @@
-terraform {
-  required_providers {
-    cloudflare = {
-      source  = "cloudflare/cloudflare"
-      version = "~> 4.0"
-    }
+locals {
+  a_records = {
+    ai        = var.kubernetes_cluster_ip
+    bookmarks = var.kubernetes_cluster_ip
+    files     = var.kubernetes_cluster_ip
+    food      = var.kubernetes_cluster_ip
+    grafana   = var.kubernetes_cluster_ip
+    longhorn  = var.kubernetes_cluster_ip
+    "api.media" = var.kubernetes_cluster_ip
+    media     = var.kubernetes_cluster_ip
+    music     = var.kubernetes_cluster_ip
+    n8n       = var.kubernetes_cluster_ip
+    proxmox   = var.kubernetes_cluster_ip
+    rancher   = var.rancher_ip
+    rss       = var.kubernetes_cluster_ip
+    s3        = var.kubernetes_cluster_ip
+    start     = var.kubernetes_cluster_ip
+  }
+  cname_records = {
+    blog    = "enjunior.ca"
+    stats   = var.stats_tunnel_target
+    homelab = var.stats_tunnel_target
+    www     = "enjunior.ca"
+  }
+  workers = {
+    "www.enjunior.ca/*" = "blog"
+    "blog.enjunior.ca/*" = "blog"
   }
 }
 
 resource "cloudflare_record" "a" {
-  for_each = var.a_records
+  for_each = local.a_records
 
   zone_id = var.zone_id
   name    = each.key
@@ -19,7 +40,7 @@ resource "cloudflare_record" "a" {
 }
 
 resource "cloudflare_record" "cname" {
-  for_each = var.cname_records
+  for_each = local.cname_records
   zone_id = var.zone_id
   name    = each.key
   content = each.value
@@ -29,7 +50,7 @@ resource "cloudflare_record" "cname" {
 }
 
 resource "cloudflare_workers_route" "workers" {
-  for_each = var.workers
+  for_each = local.workers
   zone_id     = var.zone_id
   pattern     = each.key
   script_name = each.value
