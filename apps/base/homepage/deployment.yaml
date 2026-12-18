@@ -18,10 +18,14 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homepage
-          image: ghcr.io/enjunior-git/homepage:v1.0.2
+          image: ghcr.io/enjunior-git/homepage:v1.1.0
           envFrom:
             - configMapRef:
                 name: homepage-config
+          volumeMounts:
+            - name: homepage-config
+              mountPath: /config
+              readOnly: true
           ports:
             - containerPort: 4321
               name: server
@@ -37,3 +41,7 @@ spec:
             requests:
               cpu: "100m"
               memory: "128Mi"
+      volumes:
+        - name: homepage-config
+          configMap:
+            name: homepage-config

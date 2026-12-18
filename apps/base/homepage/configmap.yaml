@@ -6,3 +6,45 @@ metadata:
 data:
   COPYPARTY_URLS: https://files.enjunior.ca/art/gallery/mine,https://files.enjunior.ca/art/gallery/others
   MEDIA_SAVE_URL: https://api.media.enjunior.ca/random.list
+  LINKS_CONFIG_PATH: /config/links.yaml
+  links.yaml: |
+    links:
+      - name: Files
+        icon: /icons/google-drive.svg
+        url: https://files.enjunior.ca/
+
+      - name: Food
+        icon: /icons/mealie.svg
+        url: https://food.enjunior.ca/
+
+      - name: Grafana
+        icon: /icons/grafana.svg
+        url: https://grafana.enjunior.ca/
+
+      - name: Media Save
+        icon: /icons/download.svg
+        url: https://media.enjunior.ca/
+
+      - name: n8n
+        icon: /icons/n8n.svg
+        url: https://n8n.enjunior.ca/
+
+      - name: Proxmox
+        icon: /icons/proxmox.svg
+        url: https://proxmox.enjunior.ca/
+
+      - name: RSS
+        icon: /icons/rss.svg
+        url: https://rss.enjunior.ca/
+
+      - name: Homelab Stats
+        icon: /icons/chartjs.svg
+        url: https://homelab.enjunior.ca/
+
+      - name: Rancher
+        icon: https://cdn.simpleicons.org/rancher
+        url: https://rancher.enjunior.ca/
+
+      - name: Longhorn
+        icon: https://cdn.simpleicons.org/longhorn
+        url: https://longhorn.enjunior.ca/
