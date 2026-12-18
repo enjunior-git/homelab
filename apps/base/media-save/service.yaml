@@ -13,4 +13,3 @@ spec:
     - name: static
       port: 1500
       targetPort: static
-  type: LoadBalancer
