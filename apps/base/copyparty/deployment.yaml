@@ -48,7 +48,7 @@ spec:
       volumes:
         - name: copyparty-data
           persistentVolumeClaim:
-            claimName: copyparty-storage
+            claimName: copyparty-longhorn-storage
 
         - name: copyparty-config
           secret:
