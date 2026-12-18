@@ -15,6 +15,7 @@ yq = "latest"
 
 [env]
 KUBECONFIG = "{{config_root}}/config/kubeconfig/k3s.yaml"
+SOPS_AGE_KEY_FILE="{{config_root}}/age.agekey"
 _.file = ".env"
 
 # TODO: Remove arguments for terraform when rancher goes online
