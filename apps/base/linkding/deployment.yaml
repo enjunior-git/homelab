@@ -16,6 +16,13 @@ spec:
       containers:
         - name: linkding
           image: sissbruecker/linkding:1.47.0-alpine
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
           ports:
             - containerPort: 9090
           volumeMounts:

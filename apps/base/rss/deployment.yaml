@@ -19,6 +19,13 @@ spec:
       containers:
         - image: freshrss/freshrss:1.31.0-alpine
           name: rss
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi
           ports:
             - containerPort: 8080
 
