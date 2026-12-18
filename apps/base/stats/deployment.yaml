@@ -69,4 +69,4 @@ spec:
       volumes:
         - name: stats-data
           persistentVolumeClaim:
-            claimName: k8s-stats-storage
+            claimName: k8s-stats-storage-longhorn
