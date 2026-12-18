@@ -22,7 +22,7 @@ spec:
 
       containers:
         - name: stats
-          image: ghcr.io/enjunior-git/k8s-stats:v1.0.4
+          image: ghcr.io/enjunior-git/k8s-stats:v1.1.0
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
