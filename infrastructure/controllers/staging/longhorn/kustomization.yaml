@@ -3,4 +3,30 @@ kind: Kustomization
 resources:
   - ../base/longhorn
   - recurring-backup.yaml
-  - values.yaml
+
+configMapGenerator:
+  - name: longhorn-values
+    files:
+      - values.yaml
+    options:
+      disableNameSuffixHash: true
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: longhorn-values
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: flux-system
+  - target:
+      kind: HelmRelease
+      name: longhorn
+      namespace: flux-system
+    patch: |-
+      - op: add
+        path: /spec/valuesFrom
+        value:
+          - kind: ConfigMap
+            name: longhorn-values
+            valuesKey: values.yaml
