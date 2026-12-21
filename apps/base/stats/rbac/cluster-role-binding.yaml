@@ -3,9 +3,9 @@ kind: ClusterRoleBinding
 metadata:
   name: stats-exporter-role-binding
 subjects:
-- kind: ServiceAccount
-  name: stats-exporter
-  namespace: stats
+  - kind: ServiceAccount
+    name: stats-exporter
+    namespace: stats
 roleRef:
   kind: ClusterRole
   name: k8s-stats-reader
