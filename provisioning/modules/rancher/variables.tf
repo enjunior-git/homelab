@@ -1,7 +1,7 @@
 # Rancher
 variable "template_vm_id" {
   type    = number
-  default = 9010
+  default = 9100
 }
 
 variable "datastore_id" {

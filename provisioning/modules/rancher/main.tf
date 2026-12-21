@@ -66,9 +66,8 @@ resource "rancher2_cluster_v2" "this" {
 
 # Node registration
 locals {
-  registration_command = replace(
-    trimspace(rancher2_cluster_v2.this.cluster_registration_token[0].node_command),
-    "sudo ", ""
+  registration_command = trimspace(
+    rancher2_cluster_v2.this.cluster_registration_token[0].node_command
   )
 }
 

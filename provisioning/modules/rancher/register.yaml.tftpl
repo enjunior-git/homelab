@@ -1,54 +1,5 @@
-write_files:
-  - path: /usr/local/sbin/rancher-register
-    permissions: "0755"
-    owner: root:root
-    content: |
-      #!/usr/bin/env bash
-      set -Eeuo pipefail
-
-      # Keep a plain log as well as the service's journal output.
-      exec >>/var/log/rancher-register.log 2>&1
-
-      echo "[$(date --iso-8601=seconds)] Rancher registration bootstrap started"
-
-      # The service can start before cloud-init has finished configuring the NIC.
-      until ip route get 1.1.1.1 >/dev/null 2>&1; do
-        echo "[$(date --iso-8601=seconds)] Waiting for a usable network route"
-        sleep 5
-      done
-
-      # Retry the complete Rancher command. This handles transient DNS, TLS,
-      # Rancher availability, and package-download failures during first boot.
-      while true; do
-        echo "[$(date --iso-8601=seconds)] Attempting Rancher registration"
-        if ${command} ${roles}; then
-          touch /var/lib/rancher-registration-complete
-          echo "[$(date --iso-8601=seconds)] Rancher registration completed"
-          exit 0
-        fi
-
-        echo "[$(date --iso-8601=seconds)] Registration failed; retrying in 15 seconds"
-        sleep 15
-      done
-
-  - path: /etc/systemd/system/rancher-register.service
-    permissions: "0644"
-    owner: root:root
-    content: |
-      [Unit]
-      Description=Register node with Rancher
-      Wants=network-online.target
-      After=network-online.target
-      ConditionPathExists=!/var/lib/rancher-registration-complete
-
-      [Service]
-      Type=oneshot
-      ExecStart=/usr/local/sbin/rancher-register
-      RemainAfterExit=yes
-
-      [Install]
-      WantedBy=multi-user.target
+#cloud-config
+# This cloud-config comment is necessary in order for this to work, don't delete it!
 
 runcmd:
-  - [ systemctl, daemon-reload ]
-  - [ systemctl, enable, --now, rancher-register.service ]
+  - [ sh, -c, "${command} ${roles} > /var/log/rancher-register.log 2>&1" ]

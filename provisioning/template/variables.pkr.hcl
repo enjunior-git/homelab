@@ -1,6 +1,6 @@
 variable "vm_id" {
   type    = number
-  default = 9010
+  default = 9100
 }
 
 variable "proxmox_host" {
@@ -25,7 +25,7 @@ variable "datastore" {
 
 variable "image_url" {
   type    = string
-  default = "https://cloud-images.ubuntu.com/releases/26.04/release-20261016/ubuntu-26.04-server-cloudimg-amd64.img"
+  default = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2"
 }
 
 variable "image_checksum" {

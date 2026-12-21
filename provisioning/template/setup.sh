@@ -36,14 +36,12 @@ if [[ "$image_checksum" != "-" ]]; then
   echo "$image_checksum  $image_cache_path" | sha256sum --check --status
 fi
 
- # Install Longhorn dependencies into the template during the image build.
 virt-customize -a "$image_path" \
-  --install qemu-guest-agent \
-  --run-command 'apt-get update && apt-get install -y nfs-common cryptsetup dmsetup' \
-  --run-command 'kernel="$(dpkg-query -W -f="\${binary:Package}\n" | grep -E "^linux-image-[0-9].*-generic$" | sed "s/^linux-image-//" | sort -V | tail -n 1)" && apt-get install -y "linux-modules-${kernel}"' \
+  --install cloud-init,qemu-guest-agent,nfs-common,cryptsetup,dmsetup,linux-image-amd64 \
+  --run-command 'systemctl enable cloud-init-local cloud-config cloud-final' \
   --run-command 'systemctl enable qemu-guest-agent' \
   --run-command 'systemctl disable multipathd || true' \
-  --run-command 'systemctl mask multipathd' \
+  --run-command 'systemctl mask multipathd || true' \
   --run-command 'echo dm_crypt > /etc/modules-load.d/dm_crypt.conf' \
   --copy-in /tmp/rancher.crt:/usr/local/share/ca-certificates/ \
   --run-command 'update-ca-certificates' \

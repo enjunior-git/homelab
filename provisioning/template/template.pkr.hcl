@@ -1,16 +1,16 @@
 locals {
-  template_name = "ubuntu-2604-template"
-  image_name    = "${local.template_name}.img"
+  template_name = "debian-13-k8s-template"
+  image_name    = "${local.template_name}.qcow2"
   remote_dir    = "/var/lib/vz/template/iso"
 }
 
-source "null" "ubuntu_template" {
+source "null" "debian_template" {
   communicator = "none"
 }
 
 build {
-  name    = "proxmox-ubuntu-template"
-  sources = ["source.null.ubuntu_template"]
+  name    = "proxmox-debian-template"
+  sources = ["source.null.debian_template"]
 
   provisioner "shell-local" {
     environment_vars = [
