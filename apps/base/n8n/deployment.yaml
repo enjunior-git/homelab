@@ -17,7 +17,7 @@ spec:
 
     spec:
       containers:
-        - image: n8nio/n8n:2.50.16
+        - image: n8nio/n8n:2.45.4
           name: n8n
           ports:
             - containerPort: 5678
@@ -54,7 +54,7 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 10
             failureThreshold: 3
-            
+
           readinessProbe:
             httpGet:
               path: /healthz
