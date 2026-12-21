@@ -20,9 +20,8 @@ echo "Uploading CA certificate to ${ssh_target}..."
 scp "$RANCHER_CA" "${ssh_target}:/tmp/rancher.crt"
 
 echo "Building Proxmox template ${VM_ID} (${TEMPLATE_NAME})..."
-scp "${BASH_SOURCE[0]%/*}/setup.sh" "${ssh_target}:/tmp/setup.sh"
-ssh "$ssh_target" bash /tmp/setup.sh \
+ssh "$ssh_target" bash -s -- \
   "$VM_ID" "$PM_NODE" "$DATASTORE" "$IMAGE_URL" "${IMAGE_CHECKSUM:--}" \
-  "$TEMPLATE_NAME" "$remote_image" "$REMOTE_DIR"
+  "$TEMPLATE_NAME" "$remote_image" "$REMOTE_DIR" < "$(dirname "$0")/setup.sh"
 
 echo "Template ${VM_ID} created successfully."

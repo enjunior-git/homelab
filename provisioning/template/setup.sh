@@ -2,8 +2,6 @@
 
 set -euo pipefail
 
-: "${8:?Expected: VM_ID NODE DATASTORE IMAGE_URL IMAGE_CHECKSUM TEMPLATE_NAME IMAGE_PATH REMOTE_DIR}"
-
 vm_id="$1"
 node="$2"
 datastore="$3"
@@ -32,20 +30,21 @@ fi
 
 rm -f "$image_path"
 cp --reflink=auto "$image_cache_path" "$image_path"
+qemu-img resize "$image_path" +4G
 
 if [[ "$image_checksum" != "-" ]]; then
   echo "$image_checksum  $image_cache_path" | sha256sum --check --status
 fi
 
-# nfs-common, cryptsetup, dmsetup, dmcrypt and linux-modules-extra are needed for Longhorn. Multipathd needs to be disabled too.
+ # Install Longhorn dependencies into the template during the image build.
 virt-customize -a "$image_path" \
   --install qemu-guest-agent \
-  --firstboot-command 'apt-get update && apt-get install -y nfs-common cryptsetup dmsetup linux-modules-extra-$(uname -r)' \
-  --firstboot-command 'systemctl enable qemu-guest-agent' \
-  --firstboot-command 'systemctl disable --now multipathd' \
-  --firstboot-command 'systemctl mask multipathd' \
-  --firstboot-command 'modprobe dm_crypt' \
-  --firstboot-command 'echo dm_crypt > /etc/modules-load.d/dm_crypt.conf' \
+  --run-command 'apt-get update && apt-get install -y nfs-common cryptsetup dmsetup' \
+  --run-command 'kernel="$(dpkg-query -W -f="\${binary:Package}\n" | grep -E "^linux-image-[0-9].*-generic$" | sed "s/^linux-image-//" | sort -V | tail -n 1)" && apt-get install -y "linux-modules-${kernel}"' \
+  --run-command 'systemctl enable qemu-guest-agent' \
+  --run-command 'systemctl disable multipathd || true' \
+  --run-command 'systemctl mask multipathd' \
+  --run-command 'echo dm_crypt > /etc/modules-load.d/dm_crypt.conf' \
   --copy-in /tmp/rancher.crt:/usr/local/share/ca-certificates/ \
   --run-command 'update-ca-certificates' \
   --run-command 'printf %s\\n '\''GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} net.ifnames=0 biosdevname=0"'\'' > /etc/default/grub.d/60-ifnames.cfg && update-grub' \
@@ -73,4 +72,4 @@ qm disk resize "$vm_id" scsi0 32G
 qm set "$vm_id" --boot order=scsi0 --ide2 "${datastore}:cloudinit"
 qm template "$vm_id"
 
-rm -f "$image_path" /tmp/rancher.crt /tmp/setup.sh
+rm -f "$image_path" /tmp/rancher.crt
