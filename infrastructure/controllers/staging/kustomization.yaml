@@ -6,3 +6,4 @@ resources:
   - ../base/kured
   - ./longhorn
   - ../base/renovate
+  #- ../base/traefik
