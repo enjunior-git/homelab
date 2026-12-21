@@ -7,15 +7,17 @@ locals {
   kubernetes_version   = "v1.35.10+rke2r1" # TODO: update to 1.36.6 when there are two nodes
   nodes = {
     "staging-m01" = {
-      vm_id = 10001,
-      address = "192.168.15.151",
-      roles = ["etcd", "controlplane", "worker"],
-      cores = 4
-      memory = 4096
-      disk_gb = 64
+      vm_id        = 10001,
+      proxmox_node = "pve"
+      address      = "192.168.15.151",
+      roles        = ["etcd", "controlplane", "worker"],
+      cores        = 4
+      memory       = 4096
+      disk_gb      = 64
     }
     # "staging-m02" = {
     #   vm_id = 10002,
+    #   proxmox_node = "pve"
     #   address = "192.168.15.152",
     #   roles = ["etcd", "controlplane", "worker"],
     #   cores = 4
@@ -24,6 +26,7 @@ locals {
     # }
     # "staging-m03" = {
     #   vm_id = 10003,
+    #   proxmox_node = "pve"
     #   address = "192.168.15.153",
     #   roles = ["etcd", "controlplane", "worker"],
     #   cores = 4
@@ -74,7 +77,7 @@ resource "proxmox_virtual_environment_file" "register" {
 
   content_type = "snippets"
   datastore_id = var.snippet_datastore_id
-  node_name    = local.proxmox_node
+  node_name    = each.value.proxmox_node
   file_mode    = "0600"
 
   source_raw {
@@ -92,7 +95,7 @@ resource "proxmox_virtual_environment_vm" "node" {
   name            = each.key
   description     = "RKE2 node of cluster ${local.cluster_name}, managed by Terraform"
   tags            = ["terraform", "kubernetes", local.cluster_name]
-  node_name       = local.proxmox_node
+  node_name       = each.value.proxmox_node
   vm_id           = each.value.vm_id
   on_boot         = true
   started         = true
@@ -175,13 +178,13 @@ resource "rancher2_cluster_sync" "this" {
   depends_on = [proxmox_virtual_environment_vm.node]
 
   timeouts {
-    create = "30m"
+    create = "15m"
   }
 }
 
 # Write the kubeconfig into this repo so that it can be used
 resource "local_sensitive_file" "kubeconfig" {
   content         = rancher2_cluster_sync.this.kube_config
-  filename        = "${path.module}/../../config/kubeconfig/${local.cluster_name}.yaml"
+  filename        = "${path.module}/../../../config/kubeconfig/${local.cluster_name}.yaml"
   file_permission = "0600"
 }

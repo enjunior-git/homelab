@@ -1,6 +1,6 @@
 variable "vm_id" {
   type    = number
-  default = 9002
+  default = 9010
 }
 
 variable "proxmox_host" {

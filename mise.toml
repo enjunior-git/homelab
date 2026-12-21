@@ -19,38 +19,17 @@ KUBECONFIG = "{{config_root}}/config/kubeconfig/k3s.yaml"
 SOPS_AGE_KEY_FILE="{{config_root}}/age.agekey"
 _.file = ".env"
 
-# TODO: Remove arguments for terraform when rancher goes online
 [tasks.plan]
-usage = '''
-arg "<module>" {
-  choices "cloudflare" "backups" "rancher"
-}
-'''
-run = "terraform -chdir=provisioning plan -target=module.{{ usage.module }}"
+run = "terraform -chdir=provisioning plan"
 
 [tasks.apply]
-usage = '''
-arg "<module>" {
-  choices "cloudflare" "backups" "rancher"
-}
-'''
-run = "terraform -chdir=provisioning apply -target=module.{{ usage.module }}"
+run = "terraform -chdir=provisioning apply"
 
 [tasks.import]
-usage = '''
-arg "<module>" {
-  choices "cloudflare" "backups" "rancher"
-}
-'''
-run = "terraform -chdir=provisioning import module.{{ usage.module }}"
+run = "terraform -chdir=provisioning"
 
 [tasks.destroy]
-usage = '''
-arg "<module>" {
-  choices "cloudflare" "backups" "rancher"
-}
-'''
-run = "terraform -chdir=provisioning destroy -target=module.{{ usage.module }}"
+run = "terraform -chdir=provisioning destroy"
 
 [tasks.validate]
 description = "Validates Kubernetes files"
