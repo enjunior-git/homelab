@@ -3,6 +3,8 @@ longhornUI:
 
 defaultSettings:
   allowCollectingLonghornUsageMetrics: false
+  # TODO: Change this to 2, then 3 after buying more hardware
+  defaultReplicaCount: 1
 
 defaultBackupStore:
   backupTarget: "s3://homelab-staging-longhorn-backups@auto/"
