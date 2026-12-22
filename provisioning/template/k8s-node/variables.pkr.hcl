@@ -35,5 +35,5 @@ variable "image_checksum" {
 
 variable "rancher_ca" {
   type    = string
-  default = "../../config/rancher-ca.crt"
+  default = "../../../config/rancher-ca.crt"
 }

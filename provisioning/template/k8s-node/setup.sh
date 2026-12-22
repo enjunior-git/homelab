@@ -39,6 +39,7 @@ fi
 virt-customize -a "$image_path" \
   --install cloud-init,qemu-guest-agent,nfs-common,cryptsetup,dmsetup,linux-image-amd64,unattended-upgrades \
   --upload /tmp/20auto-upgrades:/etc/apt/apt.conf.d/20auto-upgrades \
+  --mkdir /etc/systemd/system/apt-daily-upgrade.service.d \
   --upload /tmp/apt-daily-upgrade.service.d-network-online.conf:/etc/systemd/system/apt-daily-upgrade.service.d/10-network-online.conf \
   --run-command 'systemctl enable apt-daily.timer apt-daily-upgrade.timer' \
   --run-command 'systemctl enable cloud-init-local cloud-config cloud-final' \
