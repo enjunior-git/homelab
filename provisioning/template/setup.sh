@@ -37,7 +37,10 @@ if [[ "$image_checksum" != "-" ]]; then
 fi
 
 virt-customize -a "$image_path" \
-  --install cloud-init,qemu-guest-agent,nfs-common,cryptsetup,dmsetup,linux-image-amd64 \
+  --install cloud-init,qemu-guest-agent,nfs-common,cryptsetup,dmsetup,linux-image-amd64,unattended-upgrades \
+  --upload /tmp/20auto-upgrades:/etc/apt/apt.conf.d/20auto-upgrades \
+  --upload /tmp/apt-daily-upgrade.service.d-network-online.conf:/etc/systemd/system/apt-daily-upgrade.service.d/10-network-online.conf \
+  --run-command 'systemctl enable apt-daily.timer apt-daily-upgrade.timer' \
   --run-command 'systemctl enable cloud-init-local cloud-config cloud-final' \
   --run-command 'systemctl enable qemu-guest-agent' \
   --run-command 'systemctl disable multipathd || true' \
@@ -46,6 +49,7 @@ virt-customize -a "$image_path" \
   --copy-in /tmp/rancher.crt:/usr/local/share/ca-certificates/ \
   --run-command 'update-ca-certificates' \
   --run-command 'printf %s\\n '\''GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} net.ifnames=0 biosdevname=0"'\'' > /etc/default/grub.d/60-ifnames.cfg && update-grub' \
+  --run-command 'systemctl daemon-reload' \
   --run-command 'apt-get clean' \
   --truncate /etc/machine-id \
   --delete /var/lib/dbus/machine-id
@@ -70,4 +74,4 @@ qm disk resize "$vm_id" scsi0 32G
 qm set "$vm_id" --boot order=scsi0 --ide2 "${datastore}:cloudinit"
 qm template "$vm_id"
 
-rm -f "$image_path" /tmp/rancher.crt
+rm -f "$image_path" /tmp/rancher.crt /tmp/20auto-upgrades /tmp/apt-daily-upgrade.service.d-network-online.conf

@@ -18,6 +18,7 @@ remote_image="${REMOTE_DIR}/${IMAGE_NAME}"
 
 echo "Uploading CA certificate to ${ssh_target}..."
 scp "$RANCHER_CA" "${ssh_target}:/tmp/rancher.crt"
+scp "$(dirname "$0")/apt/20auto-upgrades" "$(dirname "$0")/apt/apt-daily-upgrade.service.d-network-online.conf" "${ssh_target}:/tmp/"
 
 echo "Building Proxmox template ${VM_ID} (${TEMPLATE_NAME})..."
 ssh "$ssh_target" bash -s -- \
