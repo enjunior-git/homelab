@@ -24,6 +24,10 @@ _.file = ".env"
 [tasks.plan]
 run = "terraform -chdir=provisioning plan"
 
+[tasks."setup:nfs"]
+description = "Configure the NFS container with Ansible"
+run = "ansible-playbook -i provisioning/ansible/nfs/inventory.ini provisioning/ansible/nfs/main.yaml"
+
 [tasks.apply]
 run = "terraform -chdir=provisioning apply"
 

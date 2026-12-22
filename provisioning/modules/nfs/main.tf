@@ -13,12 +13,17 @@ resource "proxmox_download_file" "debian_template" {
 }
 
 resource "proxmox_virtual_environment_container" "this" {
-  description   = "Temporary NFS server"
+  description   = "Temporary NFS server" # Will be reworked when I get a proper NAS node
   node_name     = local.proxmox_node
   vm_id         = 70000
-  unprivileged  = true
+  unprivileged  = false
   started       = true
   start_on_boot = true
+
+  # Enabling this manually for now
+  # features {
+  #   nesting = true
+  # }
 
   operating_system {
     template_file_id = proxmox_download_file.debian_template.id
