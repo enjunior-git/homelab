@@ -41,7 +41,10 @@ resource "rancher2_cluster_v2" "this" {
   kubernetes_version = local.kubernetes_version
 
   rke_config {
-    machine_global_config = yamlencode({ cni = "canal" })
+    machine_global_config = yamlencode({
+      cni = "canal",
+      ingress-controller: "traefik"
+    })
 
     upgrade_strategy {
       control_plane_concurrency = "1"
