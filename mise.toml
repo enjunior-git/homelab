@@ -1,5 +1,6 @@
 [tools]
 age = "latest"
+ansible = "latest"
 cloudflared = "latest"
 flux2 = "latest"
 "github:cloudnative-pg/cloudnative-pg" = "latest"
@@ -12,6 +13,7 @@ kustomize = "latest"
 packer = "latest"
 sops = "latest"
 terraform = "latest"
+uv = "latest"
 yq = "latest"
 
 [env]
