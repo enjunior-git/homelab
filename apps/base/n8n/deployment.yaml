@@ -30,21 +30,21 @@ spec:
             - mountPath: /tmp
               name: tmp
 
-          envFrom:
-            - configMapRef:
-                name: n8n-configmap
+          # envFrom:
+          #   - configMapRef:
+          #       name: n8n-configmap
 
-          env:
-            - name: DB_POSTGRESDB_USER
-              valueFrom:
-                secretKeyRef:
-                  name: n8n-db-app
-                  key: username
-            - name: DB_POSTGRESDB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: n8n-db-app
-                  key: password
+          # env:
+          #   - name: DB_POSTGRESDB_USER
+          #     valueFrom:
+          #       secretKeyRef:
+          #         name: n8n-db-app
+          #         key: username
+          #   - name: DB_POSTGRESDB_PASSWORD
+          #     valueFrom:
+          #       secretKeyRef:
+          #         name: n8n-db-app
+          #         key: password
 
           securityContext:
             allowPrivilegeEscalation: false
