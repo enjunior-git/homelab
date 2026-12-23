@@ -5,4 +5,5 @@ resources:
   - cnpg
   - ../base/kured
   - ./longhorn
+  - ../base/nfs-csi
   - ../base/renovate
