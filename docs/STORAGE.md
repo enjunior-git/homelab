@@ -19,12 +19,21 @@ DST_PVC=n8n-storage-longhorn
 
 kubectl -n $NAMESPACE scale deployment $DEPLOY --replicas=0
 
+# If moving to Longhorn
 pv-migrate \
   --source-namespace $NAMESPACE \
   --source $SRC_PVC \
   --dest-namespace $NAMESPACE \
   --dest $DST_PVC \
   --rsync-extra-args="-HAX" --ignore-mounted --ignore-sizes
+
+# If moving to NFS
+pv-migrate \
+  --source-namespace $NAMESPACE \
+  --source $SRC_PVC \
+  --dest-namespace $NAMESPACE \
+  --dest $DST_PVC \
+--rsync-extra-args="--no-owner --no-group --no-acls --no-xattrs --omit-dir-times" --ignore-mounted --ignore-sizes
 
 kubectl -n $NAMESPACE scale deployment $DEPLOY --replicas=1
 
