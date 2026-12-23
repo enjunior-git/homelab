@@ -44,7 +44,3 @@ data:
       - name: Rancher
         icon: https://cdn.simpleicons.org/rancher
         url: https://rancher.enjunior.ca/
-
-      - name: Longhorn
-        icon: https://cdn.simpleicons.org/longhorn
-        url: https://longhorn.enjunior.ca/
