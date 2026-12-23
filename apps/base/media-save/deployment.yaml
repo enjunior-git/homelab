@@ -82,8 +82,8 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 3
-              
+
       volumes:
         - name: media-save-data
           persistentVolumeClaim:
-            claimName: media-save-storage-longhorn
+            claimName: media-save-storage-nfs

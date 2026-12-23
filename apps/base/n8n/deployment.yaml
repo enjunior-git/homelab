@@ -74,6 +74,6 @@ spec:
       volumes:
         - name: n8n-data
           persistentVolumeClaim:
-            claimName: n8n-storage-longhorn
+            claimName: n8n-storage-nfs
         - name: n8n-cache
           emptyDir: {}
