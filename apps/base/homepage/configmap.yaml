@@ -25,6 +25,10 @@ data:
         icon: /icons/download.svg
         url: https://media.enjunior.ca/
 
+      - name: Music
+        icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/svg/navidrome.svg
+        url: https://music.enjunior.ca/
+
       - name: n8n
         icon: /icons/n8n.svg
         url: https://n8n.enjunior.ca/
