@@ -18,6 +18,9 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        runAsUser: 82 # www-data on Alpine
+        runAsGroup: 82
+        fsGroup: 82
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -36,8 +39,8 @@ spec:
           volumeMounts:
             - mountPath: /var/www/FreshRSS/data
               name: rss-data
-            - mountPath: /var/www/FreshRSS/extensions 
-              name: rss-extensions  
+            - mountPath: /var/www/FreshRSS/extensions
+              name: rss-extensions
 
           envFrom:
             - configMapRef:
