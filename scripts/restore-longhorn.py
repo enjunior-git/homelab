@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore an S3 backup into the selected existing Longhorn filesystem volume."""
+"""Restore an S3 backup into one or more existing Longhorn filesystem volumes."""
 
 import argparse
 import json
@@ -143,30 +143,47 @@ def browse_volumes(args):
         if index is None:
             return
 
-        source = sources[index]
-        choices = sorted(
-            matches[mounted[source]],
-            key=lambda entry: entry[0]["status"].get("backupCreatedAt", ""),
-            reverse=True,
-        )
-        if unmatched and not choices:
-            print("Manual source selection. Verify the original volume ID before choosing a backup.")
-            groups = sorted(unmatched)
-            selected = choose(("Target", "Original volume", "Recorded PVC", "Backups"),
-                              [(*key, str(len(unmatched[key]))) for key in groups],
-                              "Source [0 to go back]: ")
-            if selected is None:
-                continue
-            choices = sorted([(backup, "manual source selection") for backup in unmatched[groups[selected]]],
-                             key=lambda entry: entry[0]["status"].get("backupCreatedAt", ""), reverse=True)
-        if not choices:
-            print(f"No synced S3 backups matched {source} or {'/'.join(mounted[source])}.")
-            continue
+        selected = []
+        while index is not None:
+            source = sources[index]
+            claim = mounted[source]
+            choices = matches[claim]
+            if unmatched and not choices:
+                print("Manual source selection. Verify the original volume ID before choosing a backup.")
+                groups = sorted(unmatched)
+                group = choose(("Target", "Original volume", "Recorded PVC", "Backups"),
+                               [(*key, str(len(unmatched[key]))) for key in groups],
+                               "Source [0 to go back]: ")
+                if group is not None:
+                    choices = [(backup, "manual source selection") for backup in unmatched[groups[group]]]
+            if choices:
+                backup = browse_backups(claim, sorted(
+                    choices, key=lambda entry: entry[0]["status"].get("backupCreatedAt", ""), reverse=True,
+                ))
+                if backup:
+                    selected.append((source, claim, *backup))
+            else:
+                print(f"No backup selected for {'/'.join(claim)}.")
+            if not selected:
+                break
+            queued = {entry[0] for entry in selected}
+            remaining = [name for name in sources if name not in queued and mounted[name][0] == claim[0]]
+            if not remaining:
+                break
+            print(f"Queued PVCs: {', '.join(entry[1][1] for entry in selected)}")
+            extra = choose(("Namespace", "PVC", "Backups"),
+                           [(*mounted[name], str(len(matches[mounted[name]]))) for name in remaining],
+                           "Add another PVC [0 to review restore]: ")
+            index = sources.index(remaining[extra]) if extra is not None else None
 
-        browse_backups(args, source, mounted[source], choices)
+        if selected:
+            try:
+                restore_selected(args, selected)
+            except (RuntimeError, subprocess.TimeoutExpired) as error:
+                print(f"Error: {error}", file=sys.stderr)
 
 
-def browse_backups(args, source, claim, backups):
+def browse_backups(claim, backups):
     while True:
         print(f"\nBackups  ·  {'/'.join(claim)}\n")
         rows = []
@@ -182,11 +199,7 @@ def browse_backups(args, source, claim, backups):
         if selected["status"].get("state") != "Completed" or selected["metadata"].get("deletionTimestamp"):
             print("Select a completed backup.")
             continue
-        try:
-            restore_selected(args, source, claim, selected, reason)
-        except (RuntimeError, subprocess.TimeoutExpired) as error:
-            print(f"Error: {error}", file=sys.stderr)
-        return
+        return selected, reason
 
 
 def workload_for_pod(args, pod):
@@ -200,19 +213,46 @@ def workload_for_pod(args, pod):
     return owner["kind"].lower(), owner["name"]
 
 
-COPY_COMMAND = """
+COPY_COMMAND = r"""
 set -euo pipefail
 # Both paths must be distinct volume mounts before replacing destination contents.
 mountpoint -q /src
 mountpoint -q /dst
 [[ "$(stat -c %d /src)" != "$(stat -c %d /dst)" ]]
+rate_mib=${1:-}
+if [[ -n "$rate_mib" ]]; then
+    command -v perl >/dev/null
+    echo "Limiting archive throughput to $rate_mib MiB/s."
+fi
+limit_archive() {
+    if [[ -z "$rate_mib" ]]; then
+        cat
+        return
+    fi
+    perl -e '
+        my $bytes_per_second = $ARGV[0] * 1048576;
+        $| = 1;
+        while (1) {
+            my $size = sysread(STDIN, my $chunk, 65536);
+            die "archive read: $!" unless defined $size;
+            last unless $size;
+            select(undef, undef, undef, $size / $bytes_per_second);
+            print $chunk or die "archive write: $!";
+        }
+        close STDOUT or die "archive close: $!";
+    ' "$rate_mib"
+}
+limit_archive </dev/null
+echo "Clearing destination files."
 find /dst -xdev -depth -mindepth 1 -delete
 archive() {
     tar --one-file-system --numeric-owner --acls --xattrs --xattrs-include='*' --sparse -C /src -cf - .
 }
-archive | tar --numeric-owner --same-owner --same-permissions --acls --xattrs --xattrs-include='*' -C /dst -xf -
+echo "Copying backup files."
+archive | limit_archive | tar --numeric-owner --same-owner --same-permissions --acls --xattrs --xattrs-include='*' -C /dst -xf -
 sync -f /dst
-archive | tar --numeric-owner -C /dst -df -
+echo "Comparing copied files with the backup."
+archive | limit_archive | tar --numeric-owner -C /dst -df -
 echo "Copy and file comparison finished."
 """
 
@@ -257,46 +297,65 @@ def copy_files(args, namespace, pvc, restored):
     pod = {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": namespace},
            "spec": {"restartPolicy": "Never", "automountServiceAccountToken": False,
                     "containers": [{"name": "copy", "image": "debian:bookworm-slim",
-                                    "command": ["/bin/bash", "-c", COPY_COMMAND],
+                                    "command": ["/bin/bash", "-c", COPY_COMMAND, "copy", str(args.io_limit_mib or "")],
                                     "volumeMounts": [{"name": "source", "mountPath": "/src", "readOnly": True},
                                                      {"name": "destination", "mountPath": "/dst"}]}],
                     "volumes": [{"name": "source", "persistentVolumeClaim": {"claimName": restored, "readOnly": True}},
                                 {"name": "destination", "persistentVolumeClaim": {"claimName": pvc}}]}}
     created = kubectl(args, "create", "-f", "-", "-o", "json", manifest=pod, namespace=namespace)
-    logs = shlex.join(["kubectl", "--context", args.context, "-n", namespace, "logs", name])
-    print(f"Copying. View output with {logs}", flush=True)
+    log_command = ["kubectl", "--context", args.context, "-n", namespace, "logs", name]
+    print(f"Waiting for copy pod {namespace}/{name}. Copy logs will appear below.", flush=True)
     deadline = time.monotonic() + args.wait_seconds
-    while True:
-        current = kubectl(args, "get", "pod", name, "-o", "json", namespace=namespace)
-        if current["metadata"]["uid"] != created["metadata"]["uid"]:
-            raise RuntimeError("Copy pod was replaced.")
-        phase = current["status"].get("phase")
-        if phase == "Succeeded":
-            return
-        if phase == "Failed" or time.monotonic() >= deadline:
-            raise RuntimeError(f"Copy did not confirm success (pod {phase}). Inspect {logs} before resuming.")
-        time.sleep(5)
+    log_stream = None
+    try:
+        while True:
+            current = kubectl(args, "get", "pod", name, "-o", "json", namespace=namespace)
+            if current["metadata"]["uid"] != created["metadata"]["uid"]:
+                raise RuntimeError("Copy pod was replaced.")
+            phase = current["status"].get("phase")
+            if phase in {"Succeeded", "Failed"}:
+                try:
+                    if log_stream is None or log_stream.wait(timeout=10) != 0:
+                        subprocess.run(log_command, timeout=10)
+                except subprocess.TimeoutExpired:
+                    print("Timed out reading copy pod logs.", file=sys.stderr)
+                if phase == "Succeeded":
+                    return
+            remaining = deadline - time.monotonic()
+            if phase == "Failed" or remaining <= 0:
+                raise RuntimeError(f"Copy did not confirm success (pod {phase}). "
+                                   f"Inspect {shlex.join(log_command)} before resuming.")
+            if phase == "Running" and log_stream is None:
+                log_stream = subprocess.Popen([*log_command, "--follow"])
+            time.sleep(min(5, remaining))
+    finally:
+        if log_stream is not None:
+            if log_stream.poll() is None:
+                log_stream.kill()
+            log_stream.wait()
 
 
-def restore_selected(args, source, claim, backup, reason):
-    backup_name = backup["metadata"]["name"]
-    namespace, pvc = claim
-    destination_uid = bound_destination(args, source, claim)
+def restore_selected(args, selected):
+    namespace = selected[0][1][0]
+    claims = {claim for _, claim, _, _ in selected}
+    pvcs = {claim[1] for claim in claims}
+    destination_uids = {source: bound_destination(args, source, claim) for source, claim, _, _ in selected}
     cronjobs = {}
     for job in kubectl(args, "get", "cronjobs", "-o", "json", namespace=namespace)["items"]:
         volumes = job["spec"]["jobTemplate"]["spec"]["template"]["spec"].get("volumes", [])
-        if any(v.get("persistentVolumeClaim", {}).get("claimName") == pvc for v in volumes):
+        if any(v.get("persistentVolumeClaim", {}).get("claimName") in pvcs for v in volumes):
             cronjobs["cronjob/" + job["metadata"]["name"]] = job
-    pods = active_pods_by_claim(args).get(claim, [])
+    active = active_pods_by_claim(args)
+    pods = {pod["metadata"]["name"]: pod for claim in claims for pod in active.get(claim, [])}
     owners = set()
-    for pod in pods:
+    for pod in pods.values():
         owner = next((ref for ref in pod["metadata"].get("ownerReferences", []) if ref.get("controller")), {})
         if owner.get("kind") == "Job":
             # Existing Jobs run to completion. New CronJob runs are suspended below.
             continue
         owners.add(workload_for_pod(args, pod))
     if not owners and not cronjobs:
-        print(f"No scalable workload or CronJob found for {namespace}/{pvc}.")
+        print(f"No scalable workload or CronJob found for the selected PVCs in {namespace}.")
         return
 
     workloads = {}
@@ -325,12 +384,15 @@ def restore_selected(args, source, claim, backup, reason):
             raise RuntimeError(f"Pause autoscaler {namespace}/{hpa['metadata']['name']} before preparing the copy")
 
     print("\nReview restore\n")
-    print(f"  Destination    {namespace}/{pvc}")
-    print(f"  Volume ID      {source}")
-    print(f"  Backup         {backup_name}")
-    status = backup["status"]
-    print(f"  Backup source  {status.get('backupTargetName') or 'default'} / {status.get('volumeName') or 'unknown'}")
-    print(f"  Matched by     {reason}")
+    for source, (_, pvc), backup, reason in selected:
+        print(f"  Destination    {namespace}/{pvc}")
+        print(f"  Volume ID      {source}")
+        print(f"  Backup         {backup['metadata']['name']}")
+        status = backup["status"]
+        print(f"  Backup source  {status.get('backupTargetName') or 'default'} / {status.get('volumeName') or 'unknown'}")
+        print(f"  Matched by     {reason}")
+    if args.io_limit_mib:
+        print(f"  Archive limit  {args.io_limit_mib} MiB/s")
     for (flux_namespace, resource), suspended in kustomizations.items():
         if not suspended:
             print(f"  Pause Flux     {flux_namespace}/{resource.split('/')[-1]}")
@@ -343,10 +405,13 @@ def restore_selected(args, source, claim, backup, reason):
     if input("Replace all destination data? [y/N] ").strip().lower() != "y":
         return
 
-    staging = stage_backup(args, backup, pvc, source)
-    if bound_destination(args, source, claim) != destination_uid:
-        raise RuntimeError("Destination claim was replaced during backup staging.")
-    bind_restore(args, namespace, staging)
+    staged = []
+    for source, claim, backup, _ in selected:
+        staging = stage_backup(args, backup, claim[1], source)
+        if bound_destination(args, source, claim) != destination_uids[source]:
+            raise RuntimeError(f"Destination claim {claim[1]} was replaced during backup staging.")
+        bind_restore(args, namespace, staging)
+        staged.append((source, claim, backup["metadata"]["name"], staging))
     resume = [(namespace, ["scale", resource, f"--replicas={replicas}"])
               for resource, replicas in workloads.items()]
     unpause = [(namespace, resource) for resource in active_crons]
@@ -374,28 +439,38 @@ def restore_selected(args, source, claim, backup, reason):
 
     deadline = time.monotonic() + 180
     while True:
-        remaining_pods = active_pods_by_claim(args).get(claim, [])
-        volume = kubectl(args, "get", VOLUMES, source, "-o", "json")
+        active = active_pods_by_claim(args)
+        detached = all(kubectl(args, "get", VOLUMES, source, "-o", "json")["status"].get("state") == "detached"
+                       for source in destination_uids)
         jobs = kubectl(args, "get", "jobs", "-o", "json", namespace=namespace)["items"]
         unfinished = [job for job in jobs if any(
-            v.get("persistentVolumeClaim", {}).get("claimName") == pvc
+            v.get("persistentVolumeClaim", {}).get("claimName") in pvcs
             for v in job["spec"]["template"]["spec"].get("volumes", [])
         ) and not any(c["type"] in {"Complete", "Failed"} and c["status"] == "True"
                       for c in job.get("status", {}).get("conditions", []))]
-        if not remaining_pods and not unfinished and volume.get("status", {}).get("state") == "detached":
-            print(f"{namespace}/{pvc} has no active pods and {source} is detached.")
+        if not any(active.get(claim) for claim in claims) and not unfinished and detached:
+            print("All selected PVCs are drained and their volumes are detached.")
             break
         if time.monotonic() >= deadline:
-            raise RuntimeError(f"Timed out draining pods/jobs or waiting for {source} to detach. Use the recovery commands.")
+            raise RuntimeError("Timed out draining pods/jobs or waiting for destination volumes to detach. Use the recovery commands.")
         time.sleep(5)
 
-    if bound_destination(args, source, claim) != destination_uid:
-        raise RuntimeError("Destination claim was replaced before copying.")
-    copy_files(args, namespace, pvc, staging)
-    print(f"Verified copy into {namespace}/{pvc}. Restoring previous settings.", flush=True)
+    for source, claim, backup_name, staging in staged:
+        pvc = claim[1]
+        if bound_destination(args, source, claim) != destination_uids[source]:
+            raise RuntimeError(f"Destination claim {pvc} was replaced before copying.")
+        copy_files(args, namespace, pvc, staging)
+        print(f"Verified {backup_name} into {namespace}/{pvc}. Waiting for both volumes to detach.", flush=True)
+        deadline = time.monotonic() + 180
+        for volume in (source, staging):
+            while kubectl(args, "get", VOLUMES, volume, "-o", "json")["status"].get("state") != "detached":
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"Timed out waiting for {volume} to detach. Use the recovery commands.")
+                time.sleep(5)
+        print(f"Retained staging volume/PV {staging}, PVC {namespace}/{staging}, and copy pod logs.")
+    print("All selected copies verified and detached. Restoring previous settings.", flush=True)
     for ns, command in resume:
         kubectl(args, *command, "-o", "json", namespace=ns)
-    print(f"Restored {backup_name} into {namespace}/{pvc} ({source}).\nRetained staging volume/PV {staging}, PVC {namespace}/{staging}, and copy pod logs.")
 
 
 def stage_backup(args, selected, pvc, destination_volume):
@@ -463,7 +538,11 @@ def main():
     parser.add_argument("--data-engine", choices=["v1", "v2"], help="Staging data engine (defaults to the selected volume's engine)")
     parser.add_argument("--replicas", type=int, help="Override Longhorn's default replica count")
     parser.add_argument("--wait-seconds", type=int, default=3600, help="Timeout for each restore and copy step")
+    parser.add_argument("--io-limit-mib", type=int, default=20,
+                        help="Cap the copy and verification archive streams in MiB/s (default: %(default)s)")
     args = parser.parse_args()
+    if args.io_limit_mib is not None and args.io_limit_mib < 1:
+        parser.error("--io-limit-mib must be positive")
     if args.wait_seconds < 1:
         parser.error("--wait-seconds must be positive")
     if args.replicas is not None and args.replicas < 1:
