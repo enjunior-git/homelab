@@ -27,6 +27,8 @@ spec:
               name: n8n-data
             - mountPath: /home/node/.cache
               name: n8n-cache
+            - mountPath: /tmp
+              name: tmp
 
           envFrom:
             - configMapRef:
@@ -76,4 +78,6 @@ spec:
           persistentVolumeClaim:
             claimName: n8n-storage-nfs
         - name: n8n-cache
+          emptyDir: {}
+        - name: tmp
           emptyDir: {}

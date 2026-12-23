@@ -5,7 +5,7 @@
   vars:
     export_root: /srv/nfs
     export_network: 192.168.15.0/24
-    export_options: rw,sync,no_subtree_check,root_squash
+    export_options: rw,sync,no_subtree_check,no_root_squash
   tasks:
     - name: Install NFS server
       ansible.builtin.apt:
