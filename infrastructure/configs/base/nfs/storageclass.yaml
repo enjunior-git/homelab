@@ -5,7 +5,7 @@ metadata:
 provisioner: nfs.csi.k8s.io
 parameters:
   server: 192.168.15.160
-  share: /srv/nfs
+  share: /srv/nfs/kubernetes
 reclaimPolicy: Retain
 volumeBindingMode: Immediate
 mountOptions:
