@@ -51,8 +51,8 @@ spec:
       volumes:
         - name: navidrome-music
           persistentVolumeClaim:
-            claimName: navidrome-music-nfs
+            claimName: navidrome-music-longhorn
 
         - name: navidrome-data
           persistentVolumeClaim:
-            claimName: navidrome-data-nfs
+            claimName: navidrome-data-longhorn

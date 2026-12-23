@@ -5,6 +5,7 @@ locals {
     files     = var.kubernetes_cluster_ip
     food      = var.kubernetes_cluster_ip
     grafana   = var.kubernetes_cluster_ip
+    longhorn  = var.kubernetes_cluster_ip
     "api.media" = var.kubernetes_cluster_ip
     media     = var.kubernetes_cluster_ip
     music     = var.kubernetes_cluster_ip
@@ -87,4 +88,11 @@ resource "cloudflare_record" "spf" {
   content = "\"v=spf1 -all\""
   ttl     = 1
   proxied = false
+}
+
+# Buckets
+resource "cloudflare_r2_bucket" "homelab-staging-longhorn-backups" {
+  account_id = var.cloudflare_account_id
+  name       = "homelab-staging-longhorn-backups"
+  location   = "ENAM"
 }

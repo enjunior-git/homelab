@@ -51,6 +51,6 @@ spec:
       volumes:
         - name: rss-data
           persistentVolumeClaim:
-            claimName: rss-storage-nfs
+            claimName: rss-storage-longhorn
         - name: rss-extensions
           emptyDir: {}

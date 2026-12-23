@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - ../base/nfs
   - ../base/cert-manager
+  - ../base/longhorn

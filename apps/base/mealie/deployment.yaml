@@ -24,22 +24,6 @@ spec:
           ports:
             - containerPort: 9000
 
-          envFrom:
-            - configMapRef:
-                name: mealie-config
-
-          env:
-            - name: POSTGRES_USER
-              valueFrom:
-                secretKeyRef:
-                  name: mealie-db-app
-                  key: username
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: mealie-db-app
-                  key: password
-
           volumeMounts:
             - mountPath: "/app/data"
               name: mealie-data
@@ -85,4 +69,4 @@ spec:
       volumes:
         - name: mealie-data
           persistentVolumeClaim:
-            claimName: mealie-data-nfs
+            claimName: mealie-data-longhorn

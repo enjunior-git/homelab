@@ -22,3 +22,16 @@ spec:
   resources:
     requests:
       storage: 64Mi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: k8s-stats-storage-longhorn
+  namespace: stats
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 64Mi
