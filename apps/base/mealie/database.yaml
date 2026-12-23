@@ -1,0 +1,16 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: mealie-db
+  namespace: mealie
+spec:
+  instances: 1
+  storage:
+    size: 512Mi
+    storageClass: nfs-csi
+  bootstrap:
+    initdb:
+      database: mealie
+      owner: mealie
+  monitoring:
+    enablePodMonitor: true
