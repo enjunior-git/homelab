@@ -20,7 +20,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - image: freshrss/freshrss:1.31.0-alpine
+        - image: freshrss/freshrss:1.31.1-alpine
           name: rss
           resources:
             requests:
