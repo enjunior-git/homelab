@@ -4,7 +4,6 @@ variable "cloudflare_zone_id" {
 }
 
 variable "cloudflare_account_id" {
-  description = "Cloudflare account ID that owns the R2 backup bucket"
   type        = string
 }
 
