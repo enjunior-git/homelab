@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: homelab-stats-r2
+    namespace: stats
+type: Opaque
+stringData:
+    AWS_ACCESS_KEY_ID: ENC[AES256_GCM,data:ge2uTZIHWjLGUGZSlzQBTG56QRAY80Q6UO1tLmGzSdk=,iv:p4KkeuLrm2LhIGIl6LB9SQdosDVMRybRSK7ETj02M6Y=,tag:a3NoGnPI9+qcqGGiTEv20w==,type:str]
+    AWS_SECRET_ACCESS_KEY: ENC[AES256_GCM,data:3ZE6E8ymiHbWOfxAI1SHoQz1uofNAFumlQVZDo0MVVunsRqJUUK6HmpxUdJvS1WSFB3Wln7nFeHz9N1i3idwZw==,iv:6XxhaK++BLNpN2lQF2fspkPpTQpNuxpJGgTSr8hlJLM=,tag:uHRi9R/NpbOU5QL87mchsQ==,type:str]
+    R2_ENDPOINT_URL: ENC[AES256_GCM,data:at3T1FX7W8g8lNm/KOcmVE0edcuKs+vkyzP7Bl2+BIg1HLPpV3Pm9vEaNNKgqmSNyTeP85yPSxxvdK79xAKlMN0=,iv:5fb4HU0fBe34dPFL/dQTBFOZJMo4iQKFlDxEUm8VYAA=,tag:RjTmvgyRpeVdUtgsMVIrAw==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB6bFVwaldjWWI4S2tnWHhl
+            cXMwUnhXekp5dXZQUW50dlQrUnJqQURzVGhVClVwazE5MHdDT0ZXakRmWUlvaGxo
+            Zm1PUFZkNE5ScGVSdFdOZUoyQUw5Q1kKLS0tIEp5S2JxTk5Ka2pTR0d5VE02Y2kx
+            Sm85ODdIb1NzeWpmaUJrcVdNb09pR2MKPriC8eJ8gy3qQV7HHPq5DuWUZezoGHYf
+            BCpW4ajuZy5pfuP5K4wJsE+0NKXThAsGD8OR82GAMsBtiJb2W24MTw==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1cstt3vzkqqzz9rhdlc4f3u04wrtky5hpckf0uzvqdhjrjghm3fjssmyh2u
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-28T17:37:38Z"
+    mac: ENC[AES256_GCM,data:8VXzJzzq4CbWFkwewl16a7vEIt/cRRfGIj9oUol/bNzmLG+/vA8QILXwjxITmzsZ1bTO9vOSM3BxyNZ3eq/vjsV5viofuryIUOojFhpFM/cejBN70NIBifpljcQCh1YjS9uT2J6tx8t/CHFslcweGDe/tuWCmUVVlx31U73o/OI=,iv:96M1zkRTawec6kv2W/cSfabU5Z7eIi6t5MhnJ08x714=,tag:7EdXxu9lYgghd32Uu9qOYQ==,type:str]
+    version: 3.13.3

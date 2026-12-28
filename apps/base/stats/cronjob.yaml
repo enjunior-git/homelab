@@ -12,29 +12,78 @@ spec:
         spec:
           serviceAccountName: stats-exporter
           restartPolicy: OnFailure
-          containers:
+          initContainers:
             - name: exporter
-              image: bitnami/kubectl:latest
+              image: alpine/k8s:1.35.10
               command:
-                - /bin/sh
+                - /bin/bash
                 - -c
                 - |
-                  set -eu
+                  set -euo pipefail
+
+                  # Temporary staging dir, then remove it when the script ends
+                  staging="$(mktemp -d /exports/.staging.XXXXXX)"
+                  trap 'rm -rf "$staging"' EXIT
+
+                  export_list() {
+                    local name="$1"
+                    shift
+                    kubectl get "$@" -o json |
+                      jq -e --arg export "$name" -f /scripts/trim-exports.jq > "$staging/$name.tmp"
+                  }
+
+                  export_list nodes nodes
+                  export_list cronjobs cronjobs --all-namespaces
+                  export_list helm-releases helmreleases.helm.toolkit.fluxcd.io --all-namespaces
+                  export_list namespaces namespaces
+                  export_list workloads deployments,statefulsets,daemonsets,jobs,cronjobs --all-namespaces
+                  export_list pods pods --all-namespaces
 
                   timestamp="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+                  jq -n --arg timestamp "$timestamp" \
+                    '{cluster_name: "Homelab Cluster", last_updated_at: $timestamp}' > "$staging/cluster.tmp"
 
-                  kubectl get nodes -o json > "/exports/nodes.json"
-                  kubectl get cronjobs --all-namespaces -o json > "/exports/cronjobs.json"
-                  kubectl get helmreleases.helm.toolkit.fluxcd.io --all-namespaces -o json > "/exports/helm-releases.json"
-                  kubectl get namespaces -o json > "/exports/namespaces.json"
-                  kubectl get deployments,statefulsets,daemonsets,jobs,cronjobs --all-namespaces -o json > "/exports/workloads.json"
-                  kubectl get pods --all-namespaces -o json > "/exports/pods.json"
-
-                  printf '{\n  "cluster_name": "Homelab Cluster",\n  "last_updated_at": "%s"\n}\n' "$timestamp" > /exports/cluster.json
+                  # Move temp files to export folder to be uploaded to s3
+                  for file in "$staging"/*.tmp; do
+                    name="${file##*/}"
+                    mv "$file" "/exports/${name%.tmp}.json"
+                  done
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: exports
+                  mountPath: /exports
+          containers:
+            - name: upload
+              image: public.ecr.aws/aws-cli/aws-cli:latest
+              args:
+                - s3
+                - cp
+                - /exports/
+                - s3://homelab-stats/
+                - --recursive
+                - --exclude
+                - "*"
+                - --include
+                - "*.json"
+                - --content-type
+                - application/json
+                - --endpoint-url
+                - $(R2_ENDPOINT_URL)
+                - --region
+                - auto
+              envFrom:
+                - secretRef:
+                    name: homelab-stats-r2
               volumeMounts:
                 - name: exports
                   mountPath: /exports
+                  readOnly: true
           volumes:
+            - name: scripts
+              configMap:
+                name: stats-exporter-scripts
             - name: exports
               persistentVolumeClaim:
                 claimName: k8s-stats-storage-longhorn

@@ -8,3 +8,7 @@ resources:
   - storage.yaml
   - namespace.yaml
   - service.yaml
+configMapGenerator:
+  - name: stats-exporter-scripts
+    files:
+      - trim-exports.jq

@@ -5,3 +5,4 @@ resources:
   - ../../base/stats
   - deployment.yaml
   - cloudflare-tunnel.yaml
+  - homelab-stats-r2.yaml
