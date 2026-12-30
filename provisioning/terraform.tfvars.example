@@ -1,3 +1,2 @@
 cloudflare_account_id = "replace"
 cloudflare_zone_id = "replace"
-stats_tunnel_target = "replace with: tunnel-uuid.cfargotunnel.com"

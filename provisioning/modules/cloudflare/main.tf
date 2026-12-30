@@ -18,8 +18,8 @@ locals {
   }
   cname_records = {
     blog    = "enjunior.ca"
-    stats   = var.stats_tunnel_target
-    homelab = var.stats_tunnel_target
+    stats   = "enjunior.ca"
+    homelab = "enjunior.ca"
     www     = "enjunior.ca"
   }
   workers = {

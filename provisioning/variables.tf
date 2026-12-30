@@ -6,8 +6,3 @@ variable "cloudflare_zone_id" {
 variable "cloudflare_account_id" {
   type        = string
 }
-
-variable "stats_tunnel_target" {
-  description = "Cloudflare tunnel hostname for homelab.enjunior.ca"
-  type        = string
-}
