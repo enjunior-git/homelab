@@ -43,7 +43,7 @@ data:
 
       - name: Homelab Stats
         icon: /icons/chartjs.svg
-        url: https://homelab.enjunior.ca/
+        url: https://enjunior.ca/homelab
 
       - name: Rancher
         icon: https://cdn.simpleicons.org/rancher
