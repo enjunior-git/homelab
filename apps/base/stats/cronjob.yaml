@@ -85,5 +85,4 @@ spec:
               configMap:
                 name: stats-exporter-scripts
             - name: exports
-              persistentVolumeClaim:
-                claimName: k8s-stats-storage-longhorn
+              emptyDir: {}
